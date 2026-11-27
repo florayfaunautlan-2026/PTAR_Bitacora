@@ -3,646 +3,2096 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f766e" />
-  <title>Bitácora Operativa PTAR</title>
+  <title>Bitácora Operativa PTAR — Guía Interactiva de Campo</title>
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
   <style>
-    body { -webkit-tap-highlight-color: transparent; }
-    .tab-active { color: #0f766e; border-top: 3px solid #0f766e; font-weight: 700; }
-    .tab-inactive { color: #64748b; border-top: 3px solid transparent; }
+    /* Estilos base y mejoras táctiles para operación en campo */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Animación suave para alertas y modales */
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+
+    /* Reglas de impresión para exportar la vista previa de Bitácora a PDF */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #pdf-print-area, #pdf-print-area * {
+        visibility: visible;
+      }
+      #pdf-print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 pb-24">
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-24 md:pb-10 antialiased">
 
-  <!-- Header -->
-  <header class="bg-teal-700 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div>
-        <h1 class="text-lg font-bold leading-tight">Bitácora Operativa PTAR</h1>
-        <p class="text-xs text-teal-100" id="fechaActual"></p>
-      </div>
-      <span id="badgeAlertas" class="hidden bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full animate-pulse">
-        0 Alertas
-      </span>
-    </div>
-  </header>
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 pointer-events-none flex flex-col gap-2"></div>
 
-  <!-- Datos Generales -->
-  <section class="max-w-2xl mx-auto px-4 pt-4">
-    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Operador en turno</label>
-        <input type="text" id="operador" placeholder="Nombre del operador"
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Turno</label>
-        <select id="turno"
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
-          <option value="Matutino">Matutino</option>
-          <option value="Vespertino">Vespertino</option>
-          <option value="Nocturno">Nocturno</option>
-        </select>
-      </div>
-    </div>
-  </section>
-
-  <!-- Contenedor Principal -->
-  <main class="max-w-2xl mx-auto px-4 pt-4">
-
-    <!-- MÓDULO 1: CHECKLIST -->
-    <section id="mod-checklist" class="space-y-4">
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-        <div class="flex justify-between items-center mb-2">
-          <span class="text-sm font-bold text-slate-700">Progreso de 19 Revisiones Críticas</span>
-          <span id="progresoTexto" class="text-xs font-bold text-teal-700">0 / 19</span>
-        </div>
-        <div class="w-full bg-slate-200 rounded-full h-2.5">
-          <div id="progresoBarra" class="bg-teal-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div id="contenedorChecklist" class="space-y-4"></div>
-    </section>
-
-    <!-- MÓDULO 2: PARÁMETROS Y DIAGNÓSTICO -->
-    <section id="mod-parametros" class="hidden space-y-4">
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-4">
-        <h2 class="font-bold text-teal-800 border-b pb-2">Medición de Parámetros</h2>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <!-- pH -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">pH (Normal: 6.0 - 9.0)</label>
-            <input type="number" step="0.1" id="ph" placeholder="Ej. 7.2" oninput="evaluarParametros()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500" />
+  <!-- ==================== STICKY TOP HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-3">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Brand & Live Time -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.75c-3.5 4.5-6 7.5-6 10.75a6 6 0 1012 0c0-3.25-2.5-6.25-6-10.75z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 15.25a2.5 2.5 0 003 2.45" />
+            </svg>
           </div>
-          <!-- Cloro Libre -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Cloro Libre (≥ 1.0 ppm)</label>
-            <input type="number" step="0.1" id="cloro" placeholder="Ej. 1.5" oninput="evaluarParametros()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500" />
-          </div>
-          <!-- Sólidos -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Sólidos Probeta (10% - 80%)</label>
-            <input type="number" step="1" id="solidos" placeholder="Ej. 45" oninput="evaluarParametros()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Bitácora PTAR</h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-sky-300 border border-slate-700">
+                Apps Script Web App
+              </span>
+            </div>
+            <p id="live-datetime" class="text-xs text-slate-400 truncate">Cargando fecha y hora...</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-          <!-- Turbidez -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Turbidez (Cisterna)</label>
-            <select id="turbidez" onchange="evaluarParametros()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-              <option value="Cristalina">Cristalina (Normal)</option>
-              <option value="Turbia">Turbia (Alerta)</option>
-            </select>
-          </div>
-          <!-- Color -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Color (ART Cisterna)</label>
-            <select id="color" onchange="evaluarParametros()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-              <option value="Azul/Verde">Azul o verde (Normal)</option>
-              <option value="Sin color">Sin color (Alerta)</option>
-            </select>
-          </div>
-          <!-- Olor -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Olor (ART Cisterna)</label>
-            <select id="olor" onchange="evaluarParametros()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-              <option value="Sin olor">Sin olor (Normal)</option>
-              <option value="Mal olor">Mal olor (Alerta)</option>
-            </select>
-          </div>
+        <!-- Global Status Badge -->
+        <div id="global-status-badge" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 transition-colors">
+          <span id="global-status-dot" class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <span id="global-status-text">En captura</span>
         </div>
+      </div>
 
-        <!-- Escenarios combinados (Sección 13) -->
-        <div class="pt-2 border-t">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Escenario visual en tanques (Sección 13)</label>
-          <select id="escenario" onchange="evaluarParametros()"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-            <option value="Normal">Normal (Burbujeo uniforme, color chocolate, clarificador claro)</option>
-            <option value="Grasa">Lodo claro + espuma amarilla + bolas de grasa</option>
-            <option value="EspumaBlanca">Espuma blanca abundante y ligera en aireación</option>
-            <option value="EspumaCafe">Espuma café oscura y espesa (lodo viejo)</option>
-            <option value="LodoFlotante">Lodo flotando en placas en el clarificador</option>
-            <option value="SinBurbujeo">Burbujeo débil o zonas muertas en tanque de aireación</option>
-            <option value="AguaNegra">Coloración gris/negra y olor fétido (anaerobiosis)</option>
-            <option value="ArrastreSolidos">Arrastre de sólidos finos hacia la salida del clarificador</option>
-            <option value="FaltaAire">Soplador caliente / baja presión de aire</option>
-            <option value="SobrecargaHidraulica">Nivel alto constante en cárcamo / flujo excesivo</option>
+      <!-- Operator Bar -->
+      <div class="mt-3 pt-2.5 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="sm:col-span-2 relative">
+          <label for="operator-name" class="sr-only">Nombre del Operador</label>
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            id="operator-name"
+            placeholder="Nombre del operador en turno..."
+            class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent"
+          />
+        </div>
+        <div>
+          <label for="operator-shift" class="sr-only">Turno</label>
+          <select
+            id="operator-shift"
+            class="w-full px-3 py-1.5 text-sm bg-slate-800 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+          >
+            <option value="Matutino">Turno: Matutino</option>
+            <option value="Vespertino">Turno: Vespertino</option>
+            <option value="Nocturno">Turno: Nocturno</option>
           </select>
         </div>
       </div>
+    </div>
 
-      <!-- Panel de Alertas en Vivo -->
-      <div id="panelAlertas" class="space-y-3"></div>
+    <!-- Desktop Top Tabs (visible on md+) -->
+    <nav class="hidden md:block bg-slate-800/80 border-t border-slate-700/80">
+      <div class="max-w-4xl mx-auto px-4 flex gap-1">
+        <button onclick="switchTab('checklist')" data-tab="checklist" class="nav-btn-desktop flex-1 py-2.5 px-3 text-sm font-semibold flex items-center justify-center gap-2 border-b-2 transition-colors">
+          <span>1. Checklist (19)</span>
+          <span id="badge-checklist-d" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-700 text-slate-200">0/19</span>
+        </button>
+        <button onclick="switchTab('parametros')" data-tab="parametros" class="nav-btn-desktop flex-1 py-2.5 px-3 text-sm font-semibold flex items-center justify-center gap-2 border-b-2 transition-colors">
+          <span>2. Parámetros</span>
+          <span id="badge-parametros-d" class="hidden px-1.5 py-0.5 text-[11px] rounded-full bg-rose-500 text-white">0</span>
+        </button>
+        <button onclick="switchTab('capsulas')" data-tab="capsulas" class="nav-btn-desktop flex-1 py-2.5 px-3 text-sm font-semibold flex items-center justify-center gap-2 border-b-2 transition-colors">
+          <span>3. Cápsulas y EPP</span>
+        </button>
+        <button onclick="switchTab('resumen')" data-tab="resumen" class="nav-btn-desktop flex-1 py-2.5 px-3 text-sm font-semibold flex items-center justify-center gap-2 border-b-2 transition-colors">
+          <span>Bitácora / PDF</span>
+        </button>
+      </div>
+    </nav>
+  </header>
 
-      <!-- Acciones Ejecutadas -->
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Acciones correctivas ejecutadas / Observaciones</label>
-        <textarea id="acciones" rows="3" placeholder="Describe qué ajustes, dosificaciones o limpiezas realizaste..."
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500"></textarea>
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="max-w-4xl mx-auto px-3 sm:px-4 pt-4 space-y-5">
+
+    <!-- ================================================================ -->
+    <!-- MÓDULO 1: CHECKLIST DE INSPECCIÓN OPERATIVA (19 REVISIONES)      -->
+    <!-- ================================================================ -->
+    <section id="tab-checklist" class="tab-section space-y-4">
+      <!-- Progress Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">1. Checklist de Inspección Operativa</h2>
+            <p class="text-xs text-slate-500">19 Revisiones Críticas agrupadas por zona (Sección 11 del manual)</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-semibold">
+            <span id="chk-ok-pill" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">0 OK</span>
+            <span id="chk-fail-pill" class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">0 Fallas</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
+          <span id="chk-progress-label">0 / 19 revisados</span>
+          <span id="chk-progress-pct">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="chk-progress-bar" class="h-full bg-sky-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
       </div>
 
-      <!-- Botón Guardar -->
-      <button id="btnGuardar" onclick="guardarBitacora()"
-        class="w-full bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
-        <span>Guardar Bitácora y Generar PDF</span>
-      </button>
+      <!-- Zones Accordion Container (Rendered via JS) -->
+      <div id="checklist-zones-container" class="space-y-3"></div>
 
-      <!-- Resultado de Guardado -->
-      <div id="resultadoGuardado" class="hidden bg-emerald-50 border border-emerald-300 rounded-xl p-4 text-sm text-emerald-900"></div>
+      <!-- Next Step Helper -->
+      <div class="flex justify-end pt-1">
+        <button onclick="switchTab('parametros')" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition-colors">
+          <span>Continuar a Parámetros</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </button>
+      </div>
     </section>
 
-    <!-- MÓDULO 3: CÁPSULAS EDUCATIVAS -->
-    <section id="mod-capsulas" class="hidden space-y-4">
-      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-        <input type="text" id="buscarCapsula" oninput="renderCapsulas()" placeholder="Buscar tema (ej. pH, EPP, cloro, retrolavado)..."
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500" />
+    <!-- ================================================================ -->
+    <!-- MÓDULO 2: MEDICIÓN DE PARÁMETROS Y DIAGNÓSTICO EN TIEMPO REAL    -->
+    <!-- ================================================================ -->
+    <section id="tab-parametros" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">2. Medición de Parámetros y Diagnóstico</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Ingresa las lecturas en campo. Las alertas y acciones correctivas se activan automáticamente.</p>
       </div>
-      <div id="listaCapsulas" class="space-y-3"></div>
+
+      <!-- 2.1 Lecturas Numéricas -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Lecturas Numéricas</h3>
+
+        <!-- pH Card -->
+        <div id="card-ph" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-4 transition-colors">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <label for="input-ph" class="text-sm font-bold text-slate-900">pH (Influente / ART)</label>
+                <span id="tag-ph" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Rango normal: 6.0 – 9.0</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Medición con potenciómetro o tiras reactivas.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                max="14"
+                id="input-ph"
+                placeholder="Ej. 7.2"
+                oninput="evaluateAllParameters()"
+                class="w-32 px-3 py-2.5 text-base font-bold text-center bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+              <span class="text-xs font-semibold text-slate-500 w-8">pH</span>
+            </div>
+          </div>
+          <div id="alert-ph" class="mt-3 hidden"></div>
+        </div>
+
+        <!-- Cloro Libre Card -->
+        <div id="card-cloro" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-4 transition-colors">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <label for="input-cloro" class="text-sm font-bold text-slate-900">Cloro Libre (Cisterna)</label>
+                <span id="tag-cloro" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Normal: ≥ 1.0 ppm</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Lectura colorimétrica en cisterna de agua tratada (ART).</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                max="20"
+                id="input-cloro"
+                placeholder="Ej. 1.5"
+                oninput="evaluateAllParameters()"
+                class="w-32 px-3 py-2.5 text-base font-bold text-center bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+              <span class="text-xs font-semibold text-slate-500 w-8">ppm</span>
+            </div>
+          </div>
+          <div id="alert-cloro" class="mt-3 hidden"></div>
+        </div>
+
+        <!-- Volumen de Sólidos Card -->
+        <div id="card-solidos" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-4 transition-colors">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <label for="input-solidos" class="text-sm font-bold text-slate-900">Volumen de Sólidos (Probeta 30 min)</label>
+                <span id="tag-solidos" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Normal: 10% – 80%</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Sedimentación esperada: color café oscuro en probeta de 1 L.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input
+                type="number"
+                step="1"
+                min="0"
+                max="100"
+                id="input-solidos"
+                placeholder="Ej. 45"
+                oninput="evaluateAllParameters()"
+                class="w-32 px-3 py-2.5 text-base font-bold text-center bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+              <span class="text-xs font-semibold text-slate-500 w-8">%</span>
+            </div>
+          </div>
+          <div id="alert-solidos" class="mt-3 hidden"></div>
+        </div>
+      </div>
+
+      <!-- 2.2 Evaluación Visual y Sensorial -->
+      <div class="space-y-3 pt-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Evaluación Visual y Sensorial (Cisterna ART)</h3>
+
+        <!-- Turbidez -->
+        <div id="card-turbidez" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-4 transition-colors">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">Turbidez (Entrada a cisterna)</h4>
+              <p class="text-xs text-slate-500">Compara la muestra con la referencia visual (Manual págs. 67–68).</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="setSensory('turbidez', 'Cristalina')" id="btn-turbidez-Cristalina" class="sensory-btn group p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-emerald-400 text-left transition-all flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg shrink-0 border border-sky-200 shadow-inner" style="background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #f0f9ff 100%);"></div>
+              <div>
+                <div class="text-sm font-bold text-slate-800">Cristalina</div>
+                <div class="text-[11px] text-slate-500">Clara, sin sólidos</div>
+              </div>
+            </button>
+            <button type="button" onclick="setSensory('turbidez', 'Turbia')" id="btn-turbidez-Turbia" class="sensory-btn group p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-rose-400 text-left transition-all flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg shrink-0 border border-stone-400 shadow-inner" style="background: linear-gradient(135deg, #a8a29e 0%, #78716c 60%, #d6d3d1 100%);"></div>
+              <div>
+                <div class="text-sm font-bold text-slate-800">Turbia</div>
+                <div class="text-[11px] text-slate-500">Opaca / partículas</div>
+              </div>
+            </button>
+          </div>
+          <div id="alert-turbidez" class="mt-3 hidden"></div>
+        </div>
+
+        <!-- Color -->
+        <div id="card-color" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-4 transition-colors">
+          <div class="mb-3">
+            <h4 class="text-sm font-bold text-slate-900">Color (ART en cisterna)</h4>
+            <p class="text-xs text-slate-500">Verificación de colorante trazador en agua residual tratada.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="setSensory('color', 'Azul o verde')" id="btn-color-Azul o verde" class="sensory-btn p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-emerald-400 text-left transition-all flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg shrink-0 border border-teal-400 shadow-inner" style="background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);"></div>
+              <div>
+                <div class="text-sm font-bold text-slate-800">Azul o verde</div>
+                <div class="text-[11px] text-slate-500">Con colorante</div>
+              </div>
+            </button>
+            <button type="button" onclick="setSensory('color', 'Sin color')" id="btn-color-Sin color" class="sensory-btn p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-amber-400 text-left transition-all flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg shrink-0 border border-slate-300 shadow-inner bg-white"></div>
+              <div>
+                <div class="text-sm font-bold text-slate-800">Sin color</div>
+                <div class="text-[11px] text-slate-500">Transparente / pálida</div>
+              </div>
+            </button>
+          </div>
+          <div id="alert-color" class="mt-3 hidden"></div>
+        </div>
+
+        <!-- Olor -->
+        <div id="card-olor" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-4 transition-colors">
+          <div class="mb-3">
+            <h4 class="text-sm font-bold text-slate-900">Olor (ART en cisterna)</h4>
+            <p class="text-xs text-slate-500">Evaluación sensorial en punto de descarga a cisterna.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="setSensory('olor', 'Sin olor')" id="btn-olor-Sin olor" class="sensory-btn p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-emerald-400 text-left transition-all flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg shrink-0 bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-slate-800">Sin olor</div>
+                <div class="text-[11px] text-slate-500">Neutro / ligero cloro</div>
+              </div>
+            </button>
+            <button type="button" onclick="setSensory('olor', 'Mal olor')" id="btn-olor-Mal olor" class="sensory-btn p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-rose-400 text-left transition-all flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg shrink-0 bg-rose-100 text-rose-700 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
+              </div>
+              <div>
+                <div class="text-sm font-bold text-slate-800">Mal olor</div>
+                <div class="text-[11px] text-slate-500">Séptico / estancado</div>
+              </div>
+            </button>
+          </div>
+          <div id="alert-olor" class="mt-3 hidden"></div>
+        </div>
+      </div>
+
+      <!-- 2.3 Fallas Combinadas (Sección 13 - 9 Escenarios) -->
+      <div class="space-y-3 pt-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">Diagnóstico de Tanques (Sección 13 — 9 Escenarios)</h3>
+
+        <div id="card-escenario" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-4 transition-colors">
+          <label for="select-escenario" class="block text-sm font-bold text-slate-900 mb-1">
+            Condición observada en Tanques de Aireación y Clarificador
+          </label>
+          <p class="text-xs text-slate-500 mb-3">
+            Selecciona si la operación luce normal o elige el escenario combinado que coincida con lo que observas.
+          </p>
+          <select
+            id="select-escenario"
+            onchange="evaluateAllParameters()"
+            class="w-full px-3 py-3 text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          >
+            <!-- Options populated by JS -->
+          </select>
+          <div id="alert-escenario" class="mt-3 hidden"></div>
+        </div>
+      </div>
+
+      <!-- Next Step Helper -->
+      <div class="flex justify-between pt-2">
+        <button onclick="switchTab('checklist')" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors">
+          <span>Volver a Checklist</span>
+        </button>
+        <button onclick="switchTab('resumen')" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm transition-colors">
+          <span>Revisar y Guardar</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- MÓDULO 3: CÁPSULAS EDUCATIVAS, EPP Y GLOSARIO                    -->
+    <!-- ================================================================ -->
+    <section id="tab-capsulas" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">3. Cápsulas Educativas y Seguridad</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Guías rápidas extraídas del manual para consulta inmediata en campo.</p>
+        </div>
+
+        <!-- Search -->
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            id="capsule-search"
+            oninput="renderCapsulesList()"
+            placeholder="Buscar: EPP, retrolavado, ácido seco, DAL, cloro..."
+            class="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+          />
+        </div>
+
+        <!-- Category Filters -->
+        <div class="flex flex-wrap gap-2" id="capsule-filters">
+          <button onclick="setCapsuleCategory('Todas')" data-cat="Todas" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white">Todas</button>
+          <button onclick="setCapsuleCategory('Seguridad')" data-cat="Seguridad" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Seguridad y EPP</button>
+          <button onclick="setCapsuleCategory('Operación')" data-cat="Operación" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Procedimientos</button>
+          <button onclick="setCapsuleCategory('Químicos')" data-cat="Químicos" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Químicos</button>
+          <button onclick="setCapsuleCategory('Glosario')" data-cat="Glosario" class="cat-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Glosario</button>
+        </div>
+      </div>
+
+      <!-- Capsules Cards Container -->
+      <div id="capsules-list-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- MÓDULO 4: RESUMEN, GUARDADO APPS SCRIPT Y VISTA PREVIA PDF       -->
+    <!-- ================================================================ -->
+    <section id="tab-resumen" class="tab-section hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">Resumen de Bitácora</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Verifica los resultados antes de registrar en Google Sheets y generar el PDF oficial.</p>
+      </div>
+
+      <!-- Dynamic Summary Content -->
+      <div id="summary-dynamic-content" class="space-y-3"></div>
+
+      <!-- General Observations -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <label for="general-notes" class="block text-sm font-bold text-slate-900 mb-1.5">Observaciones Generales del Turno</label>
+        <textarea
+          id="general-notes"
+          rows="3"
+          placeholder="Ej. Se recibió lluvia fuerte a las 14:00 h, se programó limpieza de trampa de grasas..."
+          class="w-full p-3 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"
+        ></textarea>
+      </div>
+
+      <!-- Save & Generate PDF Button -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+        <button
+          type="button"
+          onclick="saveToGoogleSheets()"
+          class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md flex items-center justify-center gap-2.5 transition-all"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+          <span>Guardar Bitácora y Generar PDF</span>
+        </button>
+        <p class="text-[11px] text-center text-slate-500">
+          Registra la inspección en Google Sheets y guarda el archivo PDF automáticamente en Google Drive.
+        </p>
+      </div>
     </section>
 
   </main>
 
-  <!-- Modal Contextual "¿Por qué pasa esto?" -->
-  <div id="modalCapsula" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
-      <div class="flex justify-between items-start">
-        <h3 id="modalTitulo" class="font-bold text-teal-800 text-base"></h3>
-        <button onclick="cerrarModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
-      </div>
-      <p id="modalTexto" class="text-sm text-slate-700 leading-relaxed"></p>
-      <div id="modalEPP" class="bg-amber-50 border-l-4 border-amber-500 p-3 text-xs text-amber-900 font-medium"></div>
-      <button onclick="cerrarModal()" class="w-full bg-teal-700 text-white py-2 rounded-lg text-sm font-semibold">Entendido</button>
-    </div>
-  </div>
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+    <div class="grid grid-cols-4 h-16">
+      <button onclick="switchTab('checklist')" data-tab="checklist" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-500 relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Checklist</span>
+        <span id="badge-checklist-m" class="absolute top-1.5 right-3 px-1.5 py-0.2 text-[9px] font-bold rounded-full bg-slate-200 text-slate-700">0/19</span>
+      </button>
 
-  <!-- Navegación Inferior -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-40">
-    <div class="max-w-2xl mx-auto grid grid-cols-3 text-center text-xs">
-      <button onclick="cambiarTab('checklist')" id="tab-checklist" class="py-3 tab-active">
-        1. Checklist (19)
+      <button onclick="switchTab('parametros')" data-tab="parametros" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-500 relative">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+        </svg>
+        <span class="text-[11px] font-semibold">Parámetros</span>
+        <span id="badge-parametros-m" class="hidden absolute top-1.5 right-3 px-1.5 py-0.2 text-[9px] font-bold rounded-full bg-rose-500 text-white">0</span>
       </button>
-      <button onclick="cambiarTab('parametros')" id="tab-parametros" class="py-3 tab-inactive">
-        2. Parámetros
+
+      <button onclick="switchTab('capsulas')" data-tab="capsulas" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+        </svg>
+        <span class="text-[11px] font-semibold">Cápsulas</span>
       </button>
-      <button onclick="cambiarTab('capsulas')" id="tab-capsulas" class="py-3 tab-inactive">
-        3. Cápsulas / EPP
+
+      <button onclick="switchTab('resumen')" data-tab="resumen" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-slate-500">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Bitácora</span>
       </button>
     </div>
   </nav>
 
-  <script>
-    // =========================================================
-    // CONFIGURACIÓN: PEGA AQUÍ TU URL DE GOOGLE APPS SCRIPT
-    // =========================================================
-    const API_URL = 'PEGA_AQUI_TU_URL_DE_APPS_SCRIPT';
-    const API_TOKEN = 'PTAR-2026-CLAVE'; // Opcional si validas token en Code.gs
+  <!-- ==================== MODAL: CÁPSULA EDUCATIVA CONTEXTUAL ==================== -->
+  <div id="capsule-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[88vh] flex flex-col animate-slide-up overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span id="modal-capsule-cat" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">Cápsula</span>
+          <h3 id="modal-capsule-title" class="text-base font-bold mt-1 leading-snug">Título</h3>
+        </div>
+        <button onclick="closeCapsuleModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-capsule-body" class="p-5 overflow-y-auto space-y-4 text-sm text-slate-700"></div>
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button onclick="closeCapsuleModal()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
 
-    // Datos de las 19 Revisiones Críticas agrupadas por zona
-    const ZONAS_CHECKLIST = [
+  <!-- ==================== MODAL: LOADING APPS SCRIPT ==================== -->
+  <div id="loading-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full text-center space-y-4 animate-fade-in">
+      <div class="w-12 h-12 mx-auto rounded-full border-4 border-sky-100 border-t-sky-600 animate-spin"></div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Conectando con Google Workspace</h3>
+        <p id="loading-step-text" class="text-xs text-slate-500 mt-1">Guardando en Google Sheets y generando PDF...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VISTA PREVIA BITÁCORA PDF ==================== -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl max-h-[94vh] flex flex-col overflow-hidden animate-slide-up">
+      <!-- Modal Top Actions (No Print) -->
+      <div class="no-print px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span class="text-sm font-bold">Bitácora Guardada — Vista Previa PDF</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a id="btn-drive-pdf" href="#" target="_blank" class="hidden px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold flex items-center gap-1.5">
+            <span>Abrir PDF en Drive</span>
+          </a>
+          <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+            </svg>
+            <span>Imprimir / Guardar PDF</span>
+          </button>
+          <button onclick="resetFormAndClosePdf()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+            Nueva Inspección
+          </button>
+          <button onclick="closePdfModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300" title="Cerrar">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Document Area -->
+      <div id="pdf-print-area" class="p-5 sm:p-8 overflow-y-auto bg-white text-slate-900 space-y-5 text-sm">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 0. CONFIGURACIÓN DE CONEXIÓN A GOOGLE APPS SCRIPT
+     * =========================================================================
+     */
+    const API_URL = 'PEGA_AQUI_TU_URL_DE_APPS_SCRIPT';
+
+    /**
+     * =========================================================================
+     * 1. CATÁLOGOS DE DATOS (CHECKLIST, ESCENARIOS Y CÁPSULAS)
+     * =========================================================================
+     */
+
+    // 19 Revisiones Críticas agrupadas en 5 zonas (Sección 11 del Manual)
+    const CHECKLIST_ZONES = [
       {
-        zona: '1. Cárcamo de Bombeo',
+        id: 'carcamo',
+        name: 'Zona 1: Cárcamo',
         items: [
-          'Nivel de agua dentro de rango operativo',
-          'Rejilla / canastilla libre de sólidos y basura',
-          'Bombas sumergibles alternando sin ruido anormal',
-          'Flotadores y peras de nivel libres de grasa'
-        ]
+          { id: 'c1', label: 'Nivel de agua y operación de flotadores' },
+          { id: 'c2', label: 'Estado de rejillas / canastilla de sólidos' },
+          { id: 'c3', label: 'Operación de bombas sumergibles' },
+          { id: 'c4', label: 'Revisión de trampa de grasas y harinas' },
+        ],
       },
       {
-        zona: '2. Sopladores',
+        id: 'sopladores',
+        name: 'Zona 2: Sopladores',
         items: [
-          'Presión de aire en manómetro dentro de rango',
-          'Filtro de aire limpio y sin obstrucciones',
-          'Nivel de aceite y temperatura de operación normal',
-          'Bandas y poleas sin desgaste o rechinido'
-        ]
+          { id: 's1', label: 'Presión y flujo de aire' },
+          { id: 's2', label: 'Nivel de ruido y vibración anormal' },
+          { id: 's3', label: 'Limpieza de filtros de aire y bandas' },
+        ],
       },
       {
-        zona: '3. Tanques (Aireación, Clarificador, DAL)',
+        id: 'tanques',
+        name: 'Zona 3: Tanques (Aireación, Clarificador y DAL)',
         items: [
-          'Burbujeo uniforme en tanque de aireación',
-          'Coloración café chocolate y sin olores fétidos',
-          'Retorno de lodos operando correctamente',
-          'Vertedero del clarificador limpio y nivelado'
-        ]
+          { id: 't1', label: 'Burbujeo uniforme en Tanque de Aireación 1 y 2' },
+          { id: 't2', label: 'Retorno de lodos y nivel en Clarificador' },
+          { id: 't3', label: 'Nivel y aireación en Digestor Aeróbico de Lodos (DAL)' },
+          { id: 't4', label: 'Ausencia de obstrucciones en vertederos' },
+        ],
       },
       {
-        zona: '4. Filtración y Cloración',
+        id: 'filtracion',
+        name: 'Zona 4: Filtración y Cloración',
         items: [
-          'Presión en filtros de arena y carbón activado normal',
-          'Sin fugas en tuberías, válvulas o conexiones',
-          'Tabletas de cloro presentes en tanque de contacto',
-          'Agua a la salida cristalina y sin olor'
-        ]
+          { id: 'f1', label: 'Presión diferencial en filtro multimedia' },
+          { id: 'f2', label: 'Estado de carbón activado' },
+          { id: 'f3', label: 'Nivel de tabletas en tanque de contacto de cloro' },
+          { id: 'f4', label: 'Revisión de fugas en tuberías y válvulas' },
+          { id: 'f5', label: 'Condición general de cisterna de ART' },
+        ],
       },
       {
-        zona: '5. Sistema Hidroneumático y Tablero',
+        id: 'hidroneumatico',
+        name: 'Zona 5: Hidroneumático y Tablero',
         items: [
-          'Presión del tanque hidroneumático en rango',
-          'Tablero eléctrico cerrado, seco y sin alarmas activas',
-          'Área general limpia, ordenada y con EPP disponible'
-        ]
-      }
+          { id: 'h1', label: 'Presión de trabajo en manómetro' },
+          { id: 'h2', label: 'Arranque y paro automático de bombas' },
+          {
+            id: 'h3',
+            label: 'Revisión visual de tablero eléctrico (sin abrir con corriente)',
+            safetyHint: 'EPP / Seguridad: Nunca abrir tableros energizados. Cortar corriente principal antes de intervenir.',
+          },
+        ],
+      },
     ];
 
-    const ESCENARIOS_INFO = {
-      Grasa: {
-        titulo: 'Exceso de grasa entrando a planta',
-        accion: 'Revisar y limpiar trampa de grasas/harinas inmediatamente. Retirar natas superficiales manualmente con red.',
-        epp: 'Usar guantes de nitrilo, lentes de seguridad y botas antiderrapantes.'
+    // 9 Escenarios Combinados de Falla (Sección 13 del Manual)
+    const COMBINED_SCENARIOS = [
+      {
+        id: 'normal',
+        label: 'Normal — Burbujeo uniforme, color chocolate, clarificador claro',
+        level: 'ok',
       },
-      EspumaBlanca: {
-        titulo: 'Lodo joven / sobrecarga orgánica o detergentes',
-        accion: 'Reducir purga de lodos temporalmente para aumentar biomasa y verificar descargas de detergentes.',
-        epp: 'Evitar contacto directo con espuma; usar lentes y guantes.'
+      {
+        id: 'esc1',
+        label: '1. Lodo claro + espuma amarilla + bolas de grasa',
+        level: 'red',
+        cause: 'Exceso de grasa y aceites entrando a la planta.',
+        action: 'Revisar y limpiar trampa de grasas de inmediato, retirar bolas de grasa manualmente y verificar retención en cárcamo.',
+        capsuleId: 'cap-epp',
+        epp: true,
       },
-      EspumaCafe: {
-        titulo: 'Lodo viejo / exceso de tiempo de retención',
-        accion: 'Incrementar purga hacia el Tanque Digestor Aeróbico de Lodos (DAL) y monitorear sólidos en probeta.',
-        epp: 'Guantes de protección química y cubrebocas.'
+      {
+        id: 'esc2',
+        label: '2. Espuma blanca abundante y esponjosa en aireación',
+        level: 'yellow',
+        cause: 'Lodo joven (baja edad de lodo), arranque reciente o ingreso de detergentes.',
+        action: 'Suspender o reducir purga hacia el DAL, verificar descargas de jabones/detergentes y monitorear sólidos en probeta.',
+        capsuleId: 'cap-solidos',
+        epp: false,
       },
-      LodoFlotante: {
-        titulo: 'Desnitrificación en clarificador',
-        accion: 'Aumentar velocidad de retorno de lodos y verificar que no haya lodo acumulado en tolvas.',
-        epp: 'Precaución en pasillos húmedos; usar calzado antiderrapante.'
+      {
+        id: 'esc3',
+        label: '3. Lodo color negro + olor fétido (huevo podrido)',
+        level: 'red',
+        cause: 'Condición séptica por falta de oxígeno disuelto en tanques.',
+        action: 'Revisar operación de sopladores, presión de aire y difusores obstruidos; restablecer o incrementar aireación de inmediato.',
+        capsuleId: 'cap-epp',
+        epp: true,
       },
-      SinBurbujeo: {
-        titulo: 'Difusores tapados o falla en soplador',
-        accion: 'Revisar válvulas de aireación, presión del soplador y programar limpieza de difusores.',
-        epp: 'Protección auditiva en zona de sopladores.'
+      {
+        id: 'esc4',
+        label: '4. Placas de lodo flotando en el clarificador',
+        level: 'red',
+        cause: 'Desnitrificación o exceso de tiempo de retención del lodo en el fondo del clarificador.',
+        action: 'Aumentar flujo de retorno de lodos hacia el Tanque de Aireación 1 y purgar excedente hacia el DAL.',
+        capsuleId: 'cap-solidos',
+        epp: false,
       },
-      AguaNegra: {
-        titulo: 'Falta de oxígeno (Condición anaerobia)',
-        accion: 'Verificar operación inmediata de sopladores y asegurar suministro continuo de aire.',
-        epp: 'Ventilar el área; no ingresar a espacios confinados.'
+      {
+        id: 'esc5',
+        label: '5. Agua turbia con flóculos diminutos (Pin Floc)',
+        level: 'yellow',
+        cause: 'Lodo viejo (sobre-aireado) o carga orgánica muy baja.',
+        action: 'Realizar purga controlada hacia el DAL para renovar biomasa y verificar que la aireación no sea excesiva.',
+        capsuleId: 'cap-solidos',
+        epp: false,
       },
-      ArrastreSolidos: {
-        titulo: 'Flujo hidráulico alto o falla en sedimentación',
-        accion: 'Regular bombeo desde cárcamo para estabilizar flujo en clarificador y revisar probeta.',
-        epp: 'Guantes y lentes de seguridad al tomar muestra.'
+      {
+        id: 'esc6',
+        label: '6. Zonas muertas sin burbujeo en tanque de aireación',
+        level: 'red',
+        cause: 'Difusores tapados, línea de aire cerrada o fuga en cabezal.',
+        action: 'Verificar apertura de válvulas de aire, revisar presión de sopladores y programar mantenimiento/limpieza de difusores.',
+        capsuleId: 'cap-epp',
+        epp: true,
       },
-      FaltaAire: {
-        titulo: 'Sobrecalentamiento o restricción en soplador',
-        accion: 'Apagar equipo afectado, cortar corriente en tablero, revisar filtro de aire y nivel de aceite.',
-        epp: 'IMPORTANTE: Cortar corriente eléctrica antes de abrir tableros o intervenir el equipo.'
+      {
+        id: 'esc7',
+        label: '7. Espuma café oscura, espesa y persistente',
+        level: 'yellow',
+        cause: 'Lodo demasiado viejo o proliferación de bacterias filamentosas (Nocardia).',
+        action: 'Incrementar purga hacia el DAL, retirar espuma superficial de forma manual y revisar trampas de grasas.',
+        capsuleId: 'cap-solidos',
+        epp: true,
       },
-      SobrecargaHidraulica: {
-        titulo: 'Ingreso excesivo de agua (posible agua pluvial)',
-        accion: 'Verificar desvíos pluviales y monitorear nivel en cárcamo para evitar desbordamiento.',
-        epp: 'Botas impermeables y chaleco reflejante si es turno nocturno.'
-      }
+      {
+        id: 'esc8',
+        label: '8. Nivel alto y arrastre de sólidos por vertederos',
+        level: 'red',
+        cause: 'Sobrecarga hidráulica (lluvias o descargas pico) o vertederos obstruidos.',
+        action: 'Regular bombeo desde cárcamo, limpiar vertederos, verificar ingresos pluviales y desviar excedente si compromete la cisterna.',
+        capsuleId: 'cap-retrolavado',
+        epp: false,
+      },
+      {
+        id: 'esc9',
+        label: '9. Lodo que no sedimenta en probeta (abultamiento / bulking)',
+        level: 'red',
+        cause: 'Desbalance de pH, falta de oxígeno o choque tóxico/químico.',
+        action: 'Medir pH de inmediato y corregir al rango 6.0–9.0, verificar aireación y evitar cambios bruscos de flujo.',
+        capsuleId: 'cap-ph',
+        epp: true,
+      },
+    ];
+
+    // Cápsulas Educativas, Seguridad y Glosario
+    const EDUCATIONAL_CAPSULES = [
+      {
+        id: 'cap-epp',
+        category: 'Seguridad',
+        title: 'Seguridad Obligatoria: EPP y Bloqueo Eléctrico',
+        why: 'En una PTAR conviven agentes biológicos, sustancias químicas corrosivas (ácido seco, cloro) y equipos eléctricos en ambientes húmedos.',
+        steps: [
+          'Usa siempre guantes de nitrilo/neopreno, lentes de seguridad y mascarilla al manipular ácido seco, bicarbonato o tabletas de cloro.',
+          'NUNCA abras tableros eléctricos con corriente energizada. Corta el interruptor principal y bloquea/etiqueta antes de revisar.',
+          'Lávate manos y rostro al finalizar la inspección; evita tocar ojos o boca durante la toma de muestras.',
+        ],
+        warning: 'Ante salpicadura química en piel u ojos, enjuaga con abundante agua limpia durante al menos 15 minutos y notifica al supervisor.',
+      },
+      {
+        id: 'cap-ph',
+        category: 'Químicos',
+        title: 'Control de pH y Dosificación de Químicos',
+        why: 'Las bacterias aerobias que limpian el agua solo sobreviven entre pH 6.0 y 9.0. Un pH ácido suele venir de grasas/harinas fermentadas; uno alcalino de químicos de limpieza.',
+        steps: [
+          'Si pH < 6.0 (Ácido): revisa trampas de grasas/harinas. Si persiste, diluye 5 kg de bicarbonato de sodio en 20 L de agua, vierte al cárcamo y vuelve a medir en 3 horas.',
+          'Si pH > 9.0 (Alcalino): diluye 5 kg de ácido seco en 20 L de agua (siempre agrega el químico al agua, nunca al revés), vierte al cárcamo y mide en 3 horas.',
+          'Si el pH alcalino persiste al día siguiente: solicita camión Vactor y análisis de laboratorio.',
+        ],
+        warning: 'EPP obligatorio para ácido seco: lentes sellados, mascarilla para polvos/vapores y guantes resistentes a químicos.',
+      },
+      {
+        id: 'cap-retrolavado',
+        category: 'Operación',
+        title: 'Procedimiento de Retrolavado de Filtros',
+        why: 'Con el uso, el medio filtrante (arena/antracita y carbón activado) retiene sólidos y se satura, provocando turbidez, mal olor o alta presión diferencial.',
+        steps: [
+          '1. Detén la alimentación hacia la cisterna y desvía el agua turbia o con mal olor.',
+          '2. Coloca la válvula multipuerto en posición CONTRALAVADO (Backwash) durante 15 minutos hasta observar salida más clara.',
+          '3. Cambia a posición ENJUAGUE (Rinse) durante 15 minutos para asentar el lecho filtrante.',
+          '4. Regresa a posición FILTRACIÓN normal y verifica claridad en la descarga.',
+        ],
+        warning: 'Apaga la bomba antes de girar la válvula multipuerto para evitar daños por golpe de ariete.',
+      },
+      {
+        id: 'cap-cloro',
+        category: 'Químicos',
+        title: 'Control de Cloro Libre en Cisterna ART',
+        why: 'Mantener el cloro libre en ≥ 1.0 ppm garantiza la desinfección del agua residual tratada (ART) y evita proliferación de bacterias u olores en la cisterna.',
+        steps: [
+          'Verifica que existan al menos 2 tabletas de hipoclorito en el tanque de contacto.',
+          'Repón tabletas o ajusta el flujo del clorinador si la lectura es < 1.0 ppm.',
+          'Espera 1 hora de contacto y realiza una nueva medición para confirmar que superó 1.0 ppm.',
+        ],
+        warning: 'Usa guantes y lentes al manipular tabletas de cloro. Nunca mezcles cloro con ácidos.',
+      },
+      {
+        id: 'cap-solidos',
+        category: 'Operación',
+        title: 'Probeta de Sedimentación y Purga al DAL',
+        why: 'La prueba de probeta a 30 minutos indica la concentración de bacterias (lodo activado). Entre 10% y 80% el sistema trabaja equilibrado; ≥ 90% indica exceso de lodo.',
+        steps: [
+          'Toma 1 litro de mezcla del Tanque de Aireación en una probeta graduada y deja reposar exactamente 30 minutos.',
+          'Si el lodo sedimentado es ≥ 90%: abre la válvula hacia el Tanque Digestor Aeróbico de Lodos (DAL).',
+          'Cierra parcialmente la válvula de retorno al Tanque de Aireación 1 hasta que las lecturas regresen al rango normal (10%–80%).',
+        ],
+        warning: 'No cierres por completo el retorno de lodos de golpe; ajusta gradualmente para no desestabilizar el clarificador.',
+      },
+      {
+        id: 'cap-glosario',
+        category: 'Glosario',
+        title: 'Glosario Rápido del Operador PTAR',
+        why: 'Términos clave del manual para estandarizar el llenado de la bitácora y la comunicación con mantenimiento.',
+        steps: [
+          'ART (Agua Residual Tratada): Agua ya filtrada, desinfectada y coloreada lista en cisterna para reúso.',
+          'DAL (Digestor Aeróbico de Lodos): Tanque destinado a estabilizar y reducir el volumen del lodo excedente purgado.',
+          'Cárcamo: Pozo inicial de recepción donde llegan las aguas crudas y operan rejillas y bombas sumergibles.',
+          'Probeta de sedimentación: Recipiente graduado de 1 L usado para medir el % de sólidos sedimentables en 30 minutos.',
+          'Cloro libre: Fracción de cloro disponible y activo en el agua para eliminar microorganismos (meta ≥ 1.0 ppm).',
+        ],
+        warning: 'Registra siempre las lecturas con sus unidades (pH, ppm, %) para mantener trazabilidad en auditorías.',
+      },
+    ];
+
+    /**
+     * =========================================================================
+     * 2. ESTADO DE LA APLICACIÓN
+     * =========================================================================
+     */
+    const state = {
+      activeTab: 'checklist',
+      capsuleCategory: 'Todas',
+      openZones: { carcamo: true, sopladores: false, tanques: false, filtracion: false, hidroneumatico: false },
+      checklist: {}, // { itemId: { status: 'OK'|'Falla'|null, note: '', photoName: '' } }
+      sensory: {
+        turbidez: null,
+        color: null,
+        olor: null,
+      },
+      executedActions: {}, // { alertKey: boolean }
+      activeAlerts: [], // Evaluated dynamically
     };
 
-    const CAPSULAS = [
-      {
-        id: 'ph',
-        categoria: 'Químicos',
-        titulo: '¿Por qué es crítico controlar el pH (6.0 a 9.0)?',
-        texto: 'Las bacterias encargadas de limpiar el agua mueren si el pH baja de 6.0 (ácido) o sube de 9.0 (alcalino). El bicarbonato sube el pH suavemente; el ácido seco lo baja.',
-        epp: 'EPP obligatorio: Guantes de nitrilo, lentes cerrados y mascarilla al manipular ácido seco o bicarbonato.'
-      },
-      {
-        id: 'cloro',
-        categoria: 'Desinfección',
-        titulo: 'Cloro Libre en Cisterna (≥ 1.0 ppm)',
-        texto: 'Garantiza que el Agua Residual Tratada (ART) quede libre de patógenos antes de su reutilización. Mantener al menos 2 tabletas activas en el tanque de contacto.',
-        epp: 'Nunca mezclar tabletas de cloro con otros químicos. Manipular con guantes secos.'
-      },
-      {
-        id: 'solidos',
-        categoria: 'Operación',
-        titulo: 'Prueba de Sólidos en Probeta (10% a 80%)',
-        texto: 'Mide la concentración de biomasa activa tras 30 minutos de sedimentación. Si llega a 90% o más, el sistema está saturado y debe purgarse hacia el DAL.',
-        epp: 'Lavar manos después del muestreo y usar guantes de nitrilo.'
-      },
-      {
-        id: 'retrolavado',
-        categoria: 'Filtración',
-        titulo: 'Procedimiento de Retrolavado',
-        texto: 'Cuando el agua entra turbia o con mal olor, ejecutar 15 minutos de contralavado seguidos de 15 minutos de enjuague. Desviar el agua turbia para no contaminar la cisterna.',
-        epp: 'Verificar posición de válvulas antes de encender bombas para evitar sobrepresión.'
-      },
-      {
-        id: 'electrico',
-        categoria: 'Seguridad / EPP',
-        titulo: 'Regla de Oro en Tableros Eléctricos',
-        texto: 'Antes de abrir cualquier tablero o revisar sopladores/bombas, bajar el interruptor principal y verificar ausencia de tensión.',
-        epp: 'Manos y calzado completamente secos. Nunca intervenir tableros bajo lluvia.'
-      }
-    ];
-
-    const estadoChecklist = {};
-    let alertasActuales = [];
-
-    // Inicialización
-    document.addEventListener('DOMContentLoaded', () => {
-      const ahora = new Date();
-      document.getElementById('fechaActual').textContent = ahora.toLocaleDateString('es-MX', {
-        weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
+    // Inicializar estado de los 19 puntos del checklist
+    CHECKLIST_ZONES.forEach((zone) => {
+      zone.items.forEach((item) => {
+        state.checklist[item.id] = { status: null, note: '', photoName: '' };
       });
-      renderChecklist();
-      renderCapsulas();
-      evaluarParametros();
     });
 
-    function cambiarTab(tab) {
-      ['checklist', 'parametros', 'capsulas'].forEach(t => {
-        document.getElementById('mod-' + t).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById('tab-' + t);
-        btn.className = 'py-3 ' + (t === tab ? 'tab-active' : 'tab-inactive');
+    /**
+     * =========================================================================
+     * 3. INICIALIZACIÓN Y RELOJ EN VIVO
+     * =========================================================================
+     */
+    function initApp() {
+      updateLiveClock();
+      setInterval(updateLiveClock, 1000);
+
+      renderChecklistZones();
+      populateScenarioSelect();
+      renderCapsulesList();
+      evaluateAllParameters();
+      switchTab('checklist');
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const formatted = now.toLocaleDateString('es-MX', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }) + ' • ' + now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+      const el = document.getElementById('live-datetime');
+      if (el) el.textContent = formatted;
+    }
+
+    /**
+     * =========================================================================
+     * 4. NAVEGACIÓN ENTRE MÓDULOS
+     * =========================================================================
+     */
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+
+      // Mostrar sección activa
+      document.querySelectorAll('.tab-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `tab-${tabId}`);
       });
+
+      // Actualizar botones Desktop
+      document.querySelectorAll('.nav-btn-desktop').forEach((btn) => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.classList.toggle('border-sky-400', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-slate-400', !isActive);
+      });
+
+      // Actualizar botones Mobile
+      document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.classList.toggle('text-sky-600', isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+      });
+
+      if (tabId === 'resumen') {
+        renderSummaryView();
+      }
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Renderizar Checklist de 19 puntos
-    function renderChecklist() {
-      const cont = document.getElementById('contenedorChecklist');
-      let idxGlobal = 0;
-      cont.innerHTML = ZONAS_CHECKLIST.map(z => {
-        const filas = z.items.map(item => {
-          idxGlobal++;
-          const id = 'chk_' + idxGlobal;
-          return `
-            <div class="py-3 border-b last:border-b-0 border-slate-100">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm text-slate-700">${idxGlobal}. ${item}</span>
-                <div class="flex gap-1.5 shrink-0">
-                  <button type="button" onclick="marcarPunto('${id}', 'OK', this)"
-                    class="btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-600">OK</button>
-                  <button type="button" onclick="marcarPunto('${id}', 'Falla', this)"
-                    class="btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-600">Falla</button>
-                </div>
-              </div>
-              <input type="text" id="nota_${id}" placeholder="Describe la falla detectada..."
-                oninput="guardarNota('${id}', this.value)"
-                class="hidden mt-2 w-full rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs focus:outline-none" />
-            </div>
-          `;
-        }).join('');
+    /**
+     * =========================================================================
+     * 5. MÓDULO 1: CHECKLIST DE 19 REVISIONES CRÍTICAS
+     * =========================================================================
+     */
+    function renderChecklistZones() {
+      const container = document.getElementById('checklist-zones-container');
+      container.innerHTML = '';
 
-        return `
-          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-            <h3 class="font-bold text-teal-800 text-sm mb-2">${z.zona}</h3>
-            <div>${filas}</div>
+      CHECKLIST_ZONES.forEach((zone) => {
+        const isOpen = !!state.openZones[zone.id];
+        const total = zone.items.length;
+        const done = zone.items.filter((i) => state.checklist[i.id].status !== null).length;
+        const fails = zone.items.filter((i) => state.checklist[i.id].status === 'Falla').length;
+
+        const zoneBadgeClass =
+          fails > 0
+            ? 'bg-rose-100 text-rose-700 border-rose-200'
+            : done === total
+            ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200';
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden';
+
+        card.innerHTML = `
+          <button
+            type="button"
+            onclick="toggleZone('${zone.id}')"
+            class="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition-colors"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-5 h-5 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+              </svg>
+              <span class="font-bold text-sm sm:text-base text-slate-900 truncate">${zone.name}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${zoneBadgeClass}">
+                ${fails > 0 ? `${fails} falla${fails > 1 ? 's' : ''}` : `${done}/${total}`}
+              </span>
+            </div>
+          </button>
+          <div class="${isOpen ? 'block' : 'hidden'} border-t border-slate-100 divide-y divide-slate-100">
+            ${zone.items.map((item, idx) => renderChecklistItemHTML(item, idx + 1)).join('')}
           </div>
         `;
-      }).join('');
-    }
-
-    function marcarPunto(id, valor, btn) {
-      estadoChecklist[id] = { estado: valor, nota: estadoChecklist[id]?.nota || '' };
-      document.querySelectorAll('.btn-' + id).forEach(b => {
-        b.className = `btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-600`;
+        container.appendChild(card);
       });
 
-      const notaInput = document.getElementById('nota_' + id);
-      if (valor === 'OK') {
-        btn.className = `btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-600 bg-emerald-600 text-white`;
-        notaInput.classList.add('hidden');
+      updateChecklistStats();
+    }
+
+    function renderChecklistItemHTML(item, num) {
+      const entry = state.checklist[item.id];
+      const isOk = entry.status === 'OK';
+      const isFail = entry.status === 'Falla';
+
+      return `
+        <div class="p-4 ${isFail ? 'bg-rose-50/50' : isOk ? 'bg-emerald-50/30' : 'bg-white'} transition-colors">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="text-sm font-semibold text-slate-800 leading-snug">
+                <span class="text-slate-400 font-bold mr-1">${num}.</span>${item.label}
+              </div>
+              ${
+                item.safetyHint
+                  ? `<div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                      </svg>
+                      <span>${item.safetyHint}</span>
+                    </div>`
+                  : ''
+              }
+            </div>
+
+            <!-- Touch-friendly OK / Con falla toggles -->
+            <div class="grid grid-cols-2 gap-2 sm:w-52 shrink-0">
+              <button
+                type="button"
+                onclick="setChecklistStatus('${item.id}', 'OK')"
+                class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border-2 transition-all flex items-center justify-center gap-1.5 ${
+                  isOk
+                    ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-300'
+                }"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+                <span>OK</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="setChecklistStatus('${item.id}', 'Falla')"
+                class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border-2 transition-all flex items-center justify-center gap-1.5 ${
+                  isFail
+                    ? 'bg-rose-600 border-rose-600 text-white shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-600 hover:border-rose-300'
+                }"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                <span>Con falla</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Conditional failure details & simulated photo upload -->
+          ${
+            isFail
+              ? `<div class="mt-3 pt-3 border-t border-rose-200/80 space-y-2.5 animate-fade-in">
+                  <input
+                    type="text"
+                    value="${escapeHtml(entry.note)}"
+                    oninput="updateChecklistNote('${item.id}', this.value)"
+                    placeholder="Describe brevemente la falla detectada..."
+                    class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-rose-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  />
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-semibold cursor-pointer transition-colors">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                      </svg>
+                      <span>${entry.photoName ? 'Cambiar foto' : 'Adjuntar Foto'}</span>
+                      <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoAttach('${item.id}', this)" />
+                    </label>
+                    ${
+                      entry.photoName
+                        ? `<span class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg truncate max-w-[200px]">📎 ${escapeHtml(entry.photoName)}</span>`
+                        : `<span class="text-[11px] text-rose-600">Evidencia recomendada</span>`
+                    }
+                  </div>
+                </div>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    function toggleZone(zoneId) {
+      state.openZones[zoneId] = !state.openZones[zoneId];
+      renderChecklistZones();
+    }
+
+    function setChecklistStatus(itemId, status) {
+      state.checklist[itemId].status = status;
+      if (status === 'OK') {
+        state.checklist[itemId].note = '';
+        state.checklist[itemId].photoName = '';
+      }
+      renderChecklistZones();
+      updateGlobalStatusBadge();
+    }
+
+    function updateChecklistNote(itemId, val) {
+      state.checklist[itemId].note = val;
+    }
+
+    function handlePhotoAttach(itemId, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (file) {
+        state.checklist[itemId].photoName = file.name;
+        renderChecklistZones();
+        showToast(`Foto adjuntada: ${file.name}`, 'success');
+      }
+    }
+
+    function updateChecklistStats() {
+      const values = Object.values(state.checklist);
+      const total = values.length; // 19
+      const okCount = values.filter((v) => v.status === 'OK').length;
+      const failCount = values.filter((v) => v.status === 'Falla').length;
+      const doneCount = okCount + failCount;
+      const pct = Math.round((doneCount / total) * 100);
+
+      document.getElementById('chk-progress-label').textContent = `${doneCount} / ${total} revisados`;
+      document.getElementById('chk-progress-pct').textContent = `${pct}%`;
+      document.getElementById('chk-progress-bar').style.width = `${pct}%`;
+      document.getElementById('chk-ok-pill').textContent = `${okCount} OK`;
+      document.getElementById('chk-fail-pill').textContent = `${failCount} Fallas`;
+
+      document.getElementById('badge-checklist-d').textContent = `${doneCount}/${total}`;
+      document.getElementById('badge-checklist-m').textContent = `${doneCount}/${total}`;
+    }
+
+    /**
+     * =========================================================================
+     * 6. MÓDULO 2: EVALUACIÓN EN TIEMPO REAL DE PARÁMETROS Y ESCENARIOS
+     * =========================================================================
+     */
+    function populateScenarioSelect() {
+      const select = document.getElementById('select-escenario');
+      select.innerHTML = COMBINED_SCENARIOS.map(
+        (s) => `<option value="${s.id}">${s.label}</option>`
+      ).join('');
+    }
+
+    function setSensory(field, value) {
+      state.sensory[field] = value;
+
+      // Actualizar estilos visuales de los botones
+      const options =
+        field === 'turbidez'
+          ? ['Cristalina', 'Turbia']
+          : field === 'color'
+          ? ['Azul o verde', 'Sin color']
+          : ['Sin olor', 'Mal olor'];
+
+      options.forEach((opt) => {
+        const btn = document.getElementById(`btn-${field}-${opt}`);
+        if (!btn) return;
+        const isSelected = value === opt;
+        const isNormalOpt = opt === 'Cristalina' || opt === 'Azul o verde' || opt === 'Sin olor';
+
+        btn.classList.remove(
+          'border-emerald-500',
+          'bg-emerald-50',
+          'border-rose-500',
+          'bg-rose-50',
+          'border-amber-500',
+          'bg-amber-50',
+          'border-slate-200',
+          'bg-slate-50',
+          'ring-2',
+          'ring-emerald-200',
+          'ring-rose-200',
+          'ring-amber-200'
+        );
+
+        if (isSelected) {
+          if (isNormalOpt) {
+            btn.classList.add('border-emerald-500', 'bg-emerald-50', 'ring-2', 'ring-emerald-200');
+          } else if (field === 'color') {
+            btn.classList.add('border-amber-500', 'bg-amber-50', 'ring-2', 'ring-amber-200');
+          } else {
+            btn.classList.add('border-rose-500', 'bg-rose-50', 'ring-2', 'ring-rose-200');
+          }
+        } else {
+          btn.classList.add('border-slate-200', 'bg-slate-50');
+        }
+      });
+
+      evaluateAllParameters();
+    }
+
+    function evaluateAllParameters() {
+      const alerts = [];
+
+      // --- 1. pH ---
+      const phRaw = document.getElementById('input-ph').value;
+      if (phRaw === '') {
+        setCardState('ph', 'neutral', null);
       } else {
-        btn.className = `btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-red-600 bg-red-600 text-white`;
-        notaInput.classList.remove('hidden');
+        const ph = parseFloat(phRaw);
+        if (ph >= 6.0 && ph <= 9.0) {
+          setCardState('ph', 'ok', {
+            title: 'pH Normal (6.0 – 9.0)',
+            message: 'Condición óptima para la actividad biológica.',
+          });
+        } else if (ph < 6.0) {
+          const alertObj = {
+            key: 'ph_acido',
+            param: 'pH (Ácido)',
+            value: `${ph} pH`,
+            level: 'red',
+            title: 'ALERTA CRÍTICA: pH Ácido (< 6.0)',
+            action:
+              'Revisar trampas de grasas/harinas. Si persiste: diluir 5 kg de bicarbonato de sodio en 20 L de agua, verter al cárcamo y medir en 3 h.',
+            epp: true,
+            capsuleId: 'cap-ph',
+          };
+          alerts.push(alertObj);
+          setCardState('ph', 'red', alertObj);
+        } else {
+          const alertObj = {
+            key: 'ph_alcalino',
+            param: 'pH (Alcalino)',
+            value: `${ph} pH`,
+            level: 'red',
+            title: 'ALERTA CRÍTICA: pH Alcalino (> 9.0)',
+            action:
+              'Diluir 5 kg de ácido seco en 20 L de agua, verter al cárcamo y medir en 3 h. Si persiste al día siguiente: solicitar camión Vactor y análisis de laboratorio.',
+            epp: true,
+            capsuleId: 'cap-ph',
+          };
+          alerts.push(alertObj);
+          setCardState('ph', 'red', alertObj);
+        }
       }
-      actualizarProgreso();
+
+      // --- 2. Cloro Libre ---
+      const cloroRaw = document.getElementById('input-cloro').value;
+      if (cloroRaw === '') {
+        setCardState('cloro', 'neutral', null);
+      } else {
+        const cloro = parseFloat(cloroRaw);
+        if (cloro >= 1.0) {
+          setCardState('cloro', 'ok', {
+            title: 'Cloro Libre Normal (≥ 1.0 ppm)',
+            message: 'Desinfección adecuada en cisterna de ART.',
+          });
+        } else {
+          const alertObj = {
+            key: 'cloro_bajo',
+            param: 'Cloro Libre',
+            value: `${cloro} ppm`,
+            level: 'red',
+            title: 'ALERTA CRÍTICA: Cloro Libre Bajo (< 1.0 ppm)',
+            action:
+              'Verificar dosificación (2 tabletas en tanque de contacto), reponer o ajustar dosis y volver a medir en 1 hora.',
+            epp: true,
+            capsuleId: 'cap-cloro',
+          };
+          alerts.push(alertObj);
+          setCardState('cloro', 'red', alertObj);
+        }
+      }
+
+      // --- 3. Volumen de Sólidos (Probeta) ---
+      const solidosRaw = document.getElementById('input-solidos').value;
+      if (solidosRaw === '') {
+        setCardState('solidos', 'neutral', null);
+      } else {
+        const solidos = parseFloat(solidosRaw);
+        if (solidos >= 10 && solidos <= 80) {
+          setCardState('solidos', 'ok', {
+            title: 'Volumen de Sólidos Normal (10% – 80%)',
+            message: 'Concentración de lodos equilibrada (verificar color café oscuro).',
+          });
+        } else if (solidos >= 90) {
+          const alertObj = {
+            key: 'solidos_altos',
+            param: 'Volumen de Sólidos',
+            value: `${solidos}%`,
+            level: 'red',
+            title: 'ALERTA CRÍTICA: Exceso de Sólidos (≥ 90%)',
+            action:
+              'Abrir válvula hacia el Tanque Digestor Aeróbico de Lodos (DAL) y cerrar parcialmente el retorno al Tanque de Aireación 1 hasta normalizar.',
+            epp: false,
+            capsuleId: 'cap-solidos',
+          };
+          alerts.push(alertObj);
+          setCardState('solidos', 'red', alertObj);
+        } else {
+          const alertObj = {
+            key: 'solidos_precaucion',
+            param: 'Volumen de Sólidos',
+            value: `${solidos}%`,
+            level: 'yellow',
+            title: 'PRECAUCIÓN: Sólidos fuera de rango óptimo',
+            action: 'Monitorear sedimentación y ajustar retorno de lodos según tendencia.',
+            epp: false,
+            capsuleId: 'cap-solidos',
+          };
+          alerts.push(alertObj);
+          setCardState('solidos', 'yellow', alertObj);
+        }
+      }
+
+      // --- 4. Turbidez ---
+      if (!state.sensory.turbidez) {
+        setCardState('turbidez', 'neutral', null);
+      } else if (state.sensory.turbidez === 'Cristalina') {
+        setCardState('turbidez', 'ok', {
+          title: 'Turbidez Normal (Cristalina)',
+          message: 'Filtración operando correctamente.',
+        });
+      } else {
+        const alertObj = {
+          key: 'turbidez_alta',
+          param: 'Turbidez',
+          value: 'Turbia',
+          level: 'red',
+          title: 'ALERTA CRÍTICA: Agua Turbia a Entrada de Cisterna',
+          action:
+            'Limpiar trampas de grasas/harinas, verificar vida útil del medio filtrante, hacer retrolavado (15 min contralavado + 15 min enjuague) y desviar agua turbia.',
+          epp: false,
+          capsuleId: 'cap-retrolavado',
+        };
+        alerts.push(alertObj);
+        setCardState('turbidez', 'red', alertObj);
+      }
+
+      // --- 5. Color ---
+      if (!state.sensory.color) {
+        setCardState('color', 'neutral', null);
+      } else if (state.sensory.color === 'Azul o verde') {
+        setCardState('color', 'ok', {
+          title: 'Color Normal (Azul o verde)',
+          message: 'Agua tratada correctamente identificada con colorante.',
+        });
+      } else {
+        const alertObj = {
+          key: 'sin_color',
+          param: 'Color ART',
+          value: 'Sin color',
+          level: 'yellow',
+          title: 'ALERTA: ART Sin Coloración en Cisterna',
+          action: 'Recircular/revolver el agua de la cisterna por bombeo y/o aplicar colorante.',
+          epp: false,
+          capsuleId: 'cap-glosario',
+        };
+        alerts.push(alertObj);
+        setCardState('color', 'yellow', alertObj);
+      }
+
+      // --- 6. Olor ---
+      if (!state.sensory.olor) {
+        setCardState('olor', 'neutral', null);
+      } else if (state.sensory.olor === 'Sin olor') {
+        setCardState('olor', 'ok', {
+          title: 'Olor Normal (Sin olor)',
+          message: 'Carbón activado y desinfección en buen estado.',
+        });
+      } else {
+        const alertObj = {
+          key: 'mal_olor',
+          param: 'Olor ART',
+          value: 'Mal olor',
+          level: 'red',
+          title: 'ALERTA CRÍTICA: Mal Olor en Cisterna ART',
+          action:
+            'Revisar vigencia del carbón activado, realizar retrolavado y desviar el agua con mal olor (en lluvias, desechar excedente estancado).',
+          epp: false,
+          capsuleId: 'cap-retrolavado',
+        };
+        alerts.push(alertObj);
+        setCardState('olor', 'red', alertObj);
+      }
+
+      // --- 7. Fallas Combinadas (9 Escenarios) ---
+      const scenarioId = document.getElementById('select-escenario').value;
+      const scenario = COMBINED_SCENARIOS.find((s) => s.id === scenarioId);
+      if (!scenario || scenario.id === 'normal') {
+        setCardState('escenario', 'ok', {
+          title: 'Condición Visual Normal',
+          message: 'Burbujeo uniforme, lodo color chocolate y clarificador claro.',
+        });
+      } else {
+        const alertObj = {
+          key: `escenario_${scenario.id}`,
+          param: 'Diagnóstico Combinado',
+          value: scenario.label,
+          level: scenario.level,
+          title: `DIAGNÓSTICO: ${scenario.cause}`,
+          action: scenario.action,
+          epp: scenario.epp,
+          capsuleId: scenario.capsuleId,
+        };
+        alerts.push(alertObj);
+        setCardState('escenario', scenario.level, alertObj);
+      }
+
+      state.activeAlerts = alerts;
+      updateParameterBadges();
+      updateGlobalStatusBadge();
     }
 
-    function guardarNota(id, texto) {
-      if (estadoChecklist[id]) estadoChecklist[id].nota = texto;
-    }
+    function setCardState(key, level, data) {
+      const card = document.getElementById(`card-${key}`);
+      const alertBox = document.getElementById(`alert-${key}`);
+      if (!card || !alertBox) return;
 
-    function actualizarProgreso() {
-      const total = Object.keys(estadoChecklist).length;
-      document.getElementById('progresoTexto').textContent = `${total} / 19`;
-      document.getElementById('progresoBarra').style.width = `${(total / 19) * 100}%`;
-    }
+      card.classList.remove(
+        'border-slate-200',
+        'border-emerald-400',
+        'bg-emerald-50/20',
+        'border-amber-400',
+        'bg-amber-50/30',
+        'border-rose-500',
+        'bg-rose-50/30'
+      );
 
-    // Motor de Reglas en Vivo
-    function evaluarParametros() {
-      const ph = parseFloat(document.getElementById('ph').value);
-      const cloro = parseFloat(document.getElementById('cloro').value);
-      const solidos = parseFloat(document.getElementById('solidos').value);
-      const turbidez = document.getElementById('turbidez').value;
-      const color = document.getElementById('color').value;
-      const olor = document.getElementById('olor').value;
-      const escenario = document.getElementById('escenario').value;
-
-      const alertas = [];
-
-      if (!isNaN(ph) && ph < 6.0) {
-        alertas.push({
-          nivel: 'rojo',
-          titulo: 'pH Ácido (< 6.0)',
-          accion: 'Revisar trampas de grasas/harinas. Si persiste: diluir 5 kg de bicarbonato de sodio en 20 L de agua, verter al cárcamo y volver a medir en 3 horas.',
-          capsula: 'ph'
-        });
-      } else if (!isNaN(ph) && ph > 9.0) {
-        alertas.push({
-          nivel: 'rojo',
-          titulo: 'pH Alcalino (> 9.0)',
-          accion: 'Diluir 5 kg de ácido seco en 20 L de agua, verter al cárcamo y medir en 3 h. Si persiste al día siguiente: solicitar camión Vactor y análisis de laboratorio.',
-          capsula: 'ph'
-        });
-      }
-
-      if (!isNaN(cloro) && cloro < 1.0) {
-        alertas.push({
-          nivel: 'rojo',
-          titulo: 'Cloro Libre Bajo (< 1.0 ppm)',
-          accion: 'Verificar dosificación (2 tabletas en tanque de contacto), reponer o ajustar dosis y volver a medir en 1 hora.',
-          capsula: 'cloro'
-        });
-      }
-
-      if (!isNaN(solidos) && solidos >= 90) {
-        alertas.push({
-          nivel: 'rojo',
-          titulo: 'Exceso de Sólidos en Probeta (≥ 90%)',
-          accion: 'Abrir válvula hacia el Tanque Digestor Aeróbico de Lodos (DAL) y cerrar parcialmente el retorno al Tanque de Aireación 1 hasta normalizar.',
-          capsula: 'solidos'
-        });
-      }
-
-      if (turbidez === 'Turbia') {
-        alertas.push({
-          nivel: 'amarillo',
-          titulo: 'Agua Turbia en Cisterna',
-          accion: 'Limpiar trampas de grasas/harinas, verificar vida útil del medio filtrante, hacer retrolavado (15 min contralavado + 15 min enjuague) y desviar agua turbia.',
-          capsula: 'retrolavado'
-        });
-      }
-
-      if (color === 'Sin color') {
-        alertas.push({
-          nivel: 'amarillo',
-          titulo: 'ART Sin Colorante',
-          accion: 'Recircular/revolver el agua de la cisterna por bombeo y/o aplicar colorante azul/verde.'
-        });
-      }
-
-      if (olor === 'Mal olor') {
-        alertas.push({
-          nivel: 'rojo',
-          titulo: 'Mal Olor en Cisterna',
-          accion: 'Revisar vigencia del carbón activado, realizar retrolavado y desviar el agua con mal olor (en lluvias, desechar excedente estancado).',
-          capsula: 'retrolavado'
-        });
-      }
-
-      if (escenario !== 'Normal' && ESCENARIOS_INFO[escenario]) {
-        const info = ESCENARIOS_INFO[escenario];
-        alertas.push({
-          nivel: 'rojo',
-          titulo: 'Escenario Detectado: ' + info.titulo,
-          accion: info.accion + ' | EPP: ' + info.epp
-        });
-      }
-
-      alertasActuales = alertas.map(a => `${a.titulo}: ${a.accion}`);
-      renderAlertas(alertas);
-    }
-
-    function renderAlertas(alertas) {
-      const panel = document.getElementById('panelAlertas');
-      const badge = document.getElementById('badgeAlertas');
-
-      if (alertas.length === 0) {
-        badge.classList.add('hidden');
-        panel.innerHTML = `
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800 font-medium">
-            Todos los parámetros evaluados se encuentran dentro de rango normal.
-          </div>`;
+      if (level === 'neutral') {
+        card.classList.add('border-slate-200');
+        alertBox.classList.add('hidden');
+        alertBox.innerHTML = '';
         return;
       }
 
-      badge.textContent = `${alertas.length} Alerta${alertas.length > 1 ? 's' : ''}`;
-      badge.classList.remove('hidden');
-
-      panel.innerHTML = alertas.map(a => {
-        const estilos = a.nivel === 'rojo'
-          ? 'bg-red-50 border-red-400 text-red-900'
-          : 'bg-amber-50 border-amber-400 text-amber-900';
-        const btnInfo = a.capsula
-          ? `<button type="button" onclick="abrirModal('${a.capsula}')" class="mt-2 inline-block text-xs font-bold underline">¿Por qué pasa esto? / Ver EPP</button>`
-          : '';
-        return `
-          <div class="border-l-4 rounded-xl p-4 shadow-sm ${estilos}">
-            <div class="font-bold text-sm">${a.titulo}</div>
-            <p class="text-xs mt-1 leading-relaxed">${a.accion}</p>
-            ${btnInfo}
+      if (level === 'ok') {
+        card.classList.add('border-emerald-400', 'bg-emerald-50/20');
+        alertBox.classList.remove('hidden');
+        alertBox.innerHTML = `
+          <div class="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+            <div>
+              <p class="font-bold">${data.title}</p>
+              <p class="text-emerald-700 mt-0.5">${data.message}</p>
+            </div>
           </div>
         `;
-      }).join('');
-    }
+        return;
+      }
 
-    // Cápsulas Educativas
-    function renderCapsulas() {
-      const q = (document.getElementById('buscarCapsula').value || '').toLowerCase();
-      const filtradas = CAPSULAS.filter(c =>
-        c.titulo.toLowerCase().includes(q) ||
-        c.texto.toLowerCase().includes(q) ||
-        c.categoria.toLowerCase().includes(q)
-      );
+      const isRed = level === 'red';
+      card.classList.add(isRed ? 'border-rose-500' : 'border-amber-400', isRed ? 'bg-rose-50/30' : 'bg-amber-50/30');
+      alertBox.classList.remove('hidden');
 
-      document.getElementById('listaCapsulas').innerHTML = filtradas.map(c => `
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-2">
-          <span class="inline-block text-[11px] font-bold uppercase tracking-wide bg-teal-50 text-teal-700 px-2 py-0.5 rounded">${c.categoria}</span>
-          <h3 class="font-bold text-sm text-slate-800">${c.titulo}</h3>
-          <p class="text-xs text-slate-600 leading-relaxed">${c.texto}</p>
-          <div class="bg-amber-50 border-l-4 border-amber-500 p-2.5 text-xs text-amber-900 font-medium">${c.epp}</div>
+      const boxBg = isRed ? 'bg-rose-50 border-rose-300 text-rose-900' : 'bg-amber-50 border-amber-300 text-amber-900';
+      const titleColor = isRed ? 'text-rose-800' : 'text-amber-900';
+      const isChecked = !!state.executedActions[data.key];
+
+      alertBox.innerHTML = `
+        <div class="p-3.5 rounded-xl border ${boxBg} space-y-3 animate-fade-in">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2">
+              <svg class="w-5 h-5 ${isRed ? 'text-rose-600' : 'text-amber-600'} shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+              </svg>
+              <div>
+                <h5 class="text-xs sm:text-sm font-extrabold ${titleColor}">${data.title}</h5>
+                <p class="text-xs sm:text-sm mt-1 leading-relaxed font-medium">${data.action}</p>
+              </div>
+            </div>
+          </div>
+
+          ${
+            data.epp
+              ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 text-[11px] font-bold">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                  </svg>
+                  <span>EPP OBLIGATORIO: Guantes, lentes y mascarilla</span>
+                </div>`
+              : ''
+          }
+
+          <div class="pt-2 border-t ${isRed ? 'border-rose-200' : 'border-amber-200'} flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                ${isChecked ? 'checked' : ''}
+                onchange="toggleExecutedAction('${data.key}', this.checked)"
+                class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300"
+              />
+              <span class="text-xs font-bold ${isChecked ? 'text-emerald-800' : ''}">Acción correctiva ejecutada</span>
+            </label>
+
+            <button
+              type="button"
+              onclick="openCapsuleModal('${data.capsuleId}')"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border ${
+                isRed ? 'border-rose-300 text-rose-800 hover:bg-rose-100' : 'border-amber-300 text-amber-900 hover:bg-amber-100'
+              } text-xs font-bold shadow-xs transition-colors"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" />
+              </svg>
+              <span>¿Por qué pasa esto? / Ver EPP</span>
+            </button>
+          </div>
         </div>
-      `).join('');
+      `;
     }
 
-    function abrirModal(id) {
-      const cap = CAPSULAS.find(c => c.id === id);
-      if (!cap) return;
-      document.getElementById('modalTitulo').textContent = cap.titulo;
-      document.getElementById('modalTexto').textContent = cap.texto;
-      document.getElementById('modalEPP').textContent = cap.epp;
-      const modal = document.getElementById('modalCapsula');
+    function toggleExecutedAction(key, checked) {
+      state.executedActions[key] = checked;
+      if (checked) {
+        showToast('Acción correctiva marcada como ejecutada.', 'success');
+      }
+    }
+
+    function updateParameterBadges() {
+      const count = state.activeAlerts.length;
+      ['badge-parametros-d', 'badge-parametros-m'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (count > 0) {
+          el.textContent = count;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    function updateGlobalStatusBadge() {
+      const badge = document.getElementById('global-status-badge');
+      const dot = document.getElementById('global-status-dot');
+      const text = document.getElementById('global-status-text');
+
+      const checklistFails = Object.values(state.checklist).filter((v) => v.status === 'Falla').length;
+      const redAlerts = state.activeAlerts.filter((a) => a.level === 'red').length;
+      const yellowAlerts = state.activeAlerts.filter((a) => a.level === 'yellow').length;
+      const checklistDone = Object.values(state.checklist).filter((v) => v.status !== null).length;
+
+      badge.className = 'shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors';
+
+      if (redAlerts > 0 || checklistFails > 0) {
+        badge.classList.add('bg-rose-500/20', 'text-rose-200', 'border-rose-500/40');
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400 animate-pulse';
+        text.textContent = `Alerta (${redAlerts + checklistFails})`;
+      } else if (yellowAlerts > 0) {
+        badge.classList.add('bg-amber-500/20', 'text-amber-200', 'border-amber-500/40');
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = `Precaución (${yellowAlerts})`;
+      } else if (checklistDone > 0) {
+        badge.classList.add('bg-emerald-500/20', 'text-emerald-200', 'border-emerald-500/40');
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = 'Normal';
+      } else {
+        badge.classList.add('bg-slate-800', 'text-slate-200', 'border-slate-700');
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+        text.textContent = 'En captura';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. MÓDULO 3: CÁPSULAS EDUCATIVAS Y MODAL CONTEXTUAL
+     * =========================================================================
+     */
+    function setCapsuleCategory(cat) {
+      state.capsuleCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach((btn) => {
+        const active = btn.dataset.cat === cat;
+        btn.classList.toggle('bg-slate-900', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('text-slate-700', !active);
+      });
+      renderCapsulesList();
+    }
+
+    function renderCapsulesList() {
+      const query = (document.getElementById('capsule-search').value || '').toLowerCase().trim();
+      const container = document.getElementById('capsules-list-container');
+
+      const filtered = EDUCATIONAL_CAPSULES.filter((c) => {
+        const matchCat = state.capsuleCategory === 'Todas' || c.category === state.capsuleCategory;
+        const matchText =
+          !query ||
+          c.title.toLowerCase().includes(query) ||
+          c.why.toLowerCase().includes(query) ||
+          c.steps.some((s) => s.toLowerCase().includes(query));
+        return matchCat && matchText;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            No se encontraron cápsulas para "${escapeHtml(query)}".
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((c) => {
+          const catColor =
+            c.category === 'Seguridad'
+              ? 'bg-rose-100 text-rose-800'
+              : c.category === 'Químicos'
+              ? 'bg-amber-100 text-amber-800'
+              : c.category === 'Operación'
+              ? 'bg-sky-100 text-sky-800'
+              : 'bg-emerald-100 text-emerald-800';
+
+          return `
+            <article class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${catColor}">${c.category}</span>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-1">${c.title}</h3>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed"><strong class="text-slate-800">¿Por qué pasa / Importancia?</strong> ${c.why}</p>
+              <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-100">
+                ${c.steps
+                  .map(
+                    (s) => `<li class="flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-sky-500 mt-1.5 shrink-0"></span>
+                      <span>${s}</span>
+                    </li>`
+                  )
+                  .join('')}
+              </ul>
+              <div class="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
+                <span><strong>Seguridad:</strong> ${c.warning}</span>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function openCapsuleModal(capsuleId) {
+      const cap = EDUCATIONAL_CAPSULES.find((c) => c.id === capsuleId) || EDUCATIONAL_CAPSULES[0];
+      document.getElementById('modal-capsule-cat').textContent = cap.category;
+      document.getElementById('modal-capsule-title').textContent = cap.title;
+      document.getElementById('modal-capsule-body').innerHTML = `
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">¿Por qué ocurre esto?</h4>
+          <p class="text-slate-700 leading-relaxed">${cap.why}</p>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Procedimiento Paso a Paso</h4>
+          <ul class="space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            ${cap.steps
+              .map(
+                (s) => `<li class="flex items-start gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-sky-600 mt-1.5 shrink-0"></span>
+                  <span>${s}</span>
+                </li>`
+              )
+              .join('')}
+          </ul>
+        </div>
+        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-semibold flex items-start gap-2">
+          <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+          <span><strong>Seguridad / EPP:</strong> ${cap.warning}</span>
+        </div>
+      `;
+
+      const modal = document.getElementById('capsule-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
-    function cerrarModal() {
-      const modal = document.getElementById('modalCapsula');
+    function closeCapsuleModal() {
+      const modal = document.getElementById('capsule-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
-    // Envío real a Google Apps Script (sin errores CORS)
-    async function guardarBitacora() {
-      const btn = document.getElementById('btnGuardar');
-      const resBox = document.getElementById('resultadoGuardado');
+    /**
+     * =========================================================================
+     * 8. MÓDULO 4: RESUMEN, ENVÍO REAL A APPS SCRIPT Y VISTA PREVIA PDF
+     * =========================================================================
+     */
+    function collectInspectionData() {
+      const failedItems = [];
+      let okCount = 0;
+      let pendingCount = 0;
 
-      const valoresChecklist = Object.values(estadoChecklist);
-      const totalOk = valoresChecklist.filter(v => v.estado === 'OK').length;
-      const totalFallas = valoresChecklist.filter(v => v.estado === 'Falla').length;
+      CHECKLIST_ZONES.forEach((zone) => {
+        zone.items.forEach((item) => {
+          const entry = state.checklist[item.id];
+          if (entry.status === 'OK') okCount++;
+          else if (entry.status === 'Falla') {
+            failedItems.push({
+              zone: zone.name,
+              label: item.label,
+              note: entry.note || 'Sin observación escrita',
+              photoName: entry.photoName || '',
+            });
+          } else {
+            pendingCount++;
+          }
+        });
+      });
 
-      const payload = {
-        token: API_TOKEN,
-        operador: document.getElementById('operador').value.trim(),
-        turno: document.getElementById('turno').value,
-        totalOk,
-        totalFallas,
-        checklist: estadoChecklist,
-        ph: document.getElementById('ph').value,
-        cloro: document.getElementById('cloro').value,
-        solidos: document.getElementById('solidos').value,
-        turbidez: document.getElementById('turbidez').value,
-        color: document.getElementById('color').value,
-        olor: document.getElementById('olor').value,
-        escenario: document.getElementById('escenario').value,
-        alertas: alertasActuales,
-        acciones: document.getElementById('acciones').value.trim()
+      return {
+        folio: 'PTAR-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.floor(100 + Math.random() * 900),
+        timestamp: new Date().toLocaleString('es-MX'),
+        operator: (document.getElementById('operator-name').value || '').trim(),
+        shift: document.getElementById('operator-shift').value,
+        checklist: { okCount, failCount: failedItems.length, pendingCount, failedItems },
+        parameters: {
+          ph: document.getElementById('input-ph').value || 'N/A',
+          cloro: document.getElementById('input-cloro').value || 'N/A',
+          solidos: document.getElementById('input-solidos').value || 'N/A',
+          turbidez: state.sensory.turbidez || 'No evaluada',
+          color: state.sensory.color || 'No evaluado',
+          olor: state.sensory.olor || 'No evaluado',
+          escenario: COMBINED_SCENARIOS.find((s) => s.id === document.getElementById('select-escenario').value)?.label || 'Normal',
+        },
+        alerts: state.activeAlerts.map((a) => ({
+          ...a,
+          executed: !!state.executedActions[a.key],
+        })),
+        notes: (document.getElementById('general-notes').value || '').trim(),
+        pdfUrl: '',
       };
+    }
 
-      if (API_URL === 'https://script.google.com/macros/s/AKfycbygG3QziGsMNJKW6i023WPWCtLfnAxq2ClSK2SIL9s4JiEY53eFcYkKAKdGWALPloFu/exec') {
-        alert('Aún no has pegado tu URL de Google Apps Script en la variable API_URL.');
+    function renderSummaryView() {
+      const data = collectInspectionData();
+      const container = document.getElementById('summary-dynamic-content');
+
+      container.innerHTML = `
+        <!-- KPIs Grid -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 text-center">
+            <div class="text-xl font-extrabold text-emerald-600">${data.checklist.okCount}</div>
+            <div class="text-[11px] font-semibold text-slate-500">Puntos OK</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 text-center">
+            <div class="text-xl font-extrabold ${data.checklist.failCount > 0 ? 'text-rose-600' : 'text-slate-700'}">${data.checklist.failCount}</div>
+            <div class="text-[11px] font-semibold text-slate-500">Fallas Checklist</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 text-center">
+            <div class="text-xl font-extrabold ${data.alerts.length > 0 ? 'text-rose-600' : 'text-emerald-600'}">${data.alerts.length}</div>
+            <div class="text-[11px] font-semibold text-slate-500">Alertas Activas</div>
+          </div>
+        </div>
+
+        <!-- Parameters Snapshot -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
+          <h3 class="text-sm font-bold text-slate-900">Parámetros Registrados</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><span class="text-slate-500 block">pH</span><strong class="text-sm text-slate-900">${data.parameters.ph}</strong></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><span class="text-slate-500 block">Cloro Libre</span><strong class="text-sm text-slate-900">${data.parameters.cloro} ${data.parameters.cloro !== 'N/A' ? 'ppm' : ''}</strong></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><span class="text-slate-500 block">Sólidos</span><strong class="text-sm text-slate-900">${data.parameters.solidos}${data.parameters.solidos !== 'N/A' ? '%' : ''}</strong></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><span class="text-slate-500 block">Turbidez</span><strong class="text-sm text-slate-900">${data.parameters.turbidez}</strong></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><span class="text-slate-500 block">Color</span><strong class="text-sm text-slate-900">${data.parameters.color}</strong></div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100"><span class="text-slate-500 block">Olor</span><strong class="text-sm text-slate-900">${data.parameters.olor}</strong></div>
+          </div>
+        </div>
+
+        <!-- Alerts & Failed Items -->
+        ${
+          data.alerts.length > 0 || data.checklist.failedItems.length > 0
+            ? `<div class="bg-white rounded-2xl shadow-sm border border-rose-200 p-4 space-y-3">
+                <h3 class="text-sm font-bold text-rose-800">Hallazgos y Acciones Correctivas</h3>
+                ${data.checklist.failedItems
+                  .map(
+                    (f) => `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs">
+                      <div class="font-bold text-rose-900">[Checklist] ${f.label}</div>
+                      <div class="text-rose-700 mt-0.5">${escapeHtml(f.note)} ${f.photoName ? `• 📎 ${escapeHtml(f.photoName)}` : ''}</div>
+                    </div>`
+                  )
+                  .join('')}
+                ${data.alerts
+                  .map(
+                    (a) => `<div class="p-3 rounded-xl ${a.level === 'red' ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'} border text-xs space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <strong class="text-slate-900">${a.param}: ${a.value}</strong>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.executed ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">
+                          ${a.executed ? '✓ Acción ejecutada' : 'Pendiente de ejecutar'}
+                        </span>
+                      </div>
+                      <p class="text-slate-700">${a.action}</p>
+                    </div>`
+                  )
+                  .join('')}
+              </div>`
+            : `<div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Sin alertas críticas ni fallas registradas hasta el momento.</span>
+              </div>`
+        }
+      `;
+    }
+
+    async function saveToGoogleSheets() {
+      const operatorInput = document.getElementById('operator-name');
+      const operator = (operatorInput.value || '').trim();
+
+      if (!operator) {
+        showToast('Por favor ingresa el nombre del operador en la barra superior.', 'error');
+        operatorInput.focus();
+        operatorInput.classList.add('ring-2', 'ring-rose-500');
+        setTimeout(() => operatorInput.classList.remove('ring-2', 'ring-rose-500'), 2500);
         return;
       }
 
-      btn.disabled = true;
-      btn.textContent = 'Guardando en Google Sheets y generando PDF...';
-      resBox.classList.add('hidden');
+      if (API_URL === 'https://script.google.com/macros/s/AKfycbygG3QziGsMNJKW6i023WPWCtLfnAxq2ClSK2SIL9s4JiEY53eFcYkKAKdGWALPloFu/exec') {
+        showToast('Falta pegar tu URL /exec de Apps Script en API_URL.', 'error');
+        return;
+      }
+
+      const payload = collectInspectionData();
+      const loadingModal = document.getElementById('loading-modal');
+      const stepText = document.getElementById('loading-step-text');
+
+      loadingModal.classList.remove('hidden');
+      loadingModal.classList.add('flex');
+      stepText.textContent = 'Guardando en Google Sheets y generando PDF en Drive...';
+
+      // Estructura exacta compatible con Code.gs
+      const alertasTexto = payload.alerts.map(
+        (a) => `${a.param} (${a.value}) [${a.executed ? 'Ejecutada' : 'Pendiente'}]: ${a.action}`
+      );
+      const accionesPartes = [];
+      if (payload.notes) accionesPartes.push(`Observaciones: ${payload.notes}`);
+      if (payload.checklist.failedItems.length > 0) {
+        accionesPartes.push(
+          'Fallas Checklist: ' +
+            payload.checklist.failedItems.map((f) => `${f.label} (${f.note})`).join('; ')
+        );
+      }
+
+      const apiPayload = {
+        operador: payload.operator,
+        turno: payload.shift,
+        totalOk: payload.checklist.okCount,
+        totalFallas: payload.checklist.failCount,
+        checklist: state.checklist,
+        ph: payload.parameters.ph,
+        cloro: payload.parameters.cloro,
+        solidos: payload.parameters.solidos,
+        turbidez: payload.parameters.turbidez,
+        color: payload.parameters.color,
+        olor: payload.parameters.olor,
+        escenario: payload.parameters.escenario,
+        alertas: alertasTexto,
+        acciones: accionesPartes.join(' | '),
+      };
 
       try {
         const response = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(apiPayload),
         });
 
-        const data = await response.json();
+        const res = await response.json();
 
-        if (data.ok) {
-          resBox.innerHTML = `
-            <p class="font-bold">Bitácora guardada correctamente (Folio: ${data.id})</p>
-            <a href="${data.pdfUrl}" target="_blank"
-              class="inline-block mt-2 bg-teal-700 text-white px-4 py-2 rounded-lg text-xs font-bold">
-              Abrir PDF en Google Drive
-            </a>
-          `;
-          resBox.classList.remove('hidden');
-        } else {
-          alert('Error del servidor: ' + (data.error || 'Desconocido'));
+        if (!res.ok) {
+          throw new Error(res.error || 'Error desconocido en Apps Script');
         }
+
+        payload.folio = res.id || payload.folio;
+        payload.pdfUrl = res.pdfUrl || '';
+
+        loadingModal.classList.add('hidden');
+        loadingModal.classList.remove('flex');
+        openPdfPreviewModal(payload);
+        showToast(`Bitácora ${payload.folio} guardada en Google Sheets y Drive.`, 'success');
       } catch (err) {
-        alert('Error de conexión con Google Apps Script: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Guardar Bitácora y Generar PDF';
+        loadingModal.classList.add('hidden');
+        loadingModal.classList.remove('flex');
+        showToast('Error al guardar: ' + err.message, 'error');
       }
     }
+
+    function openPdfPreviewModal(data) {
+      const printArea = document.getElementById('pdf-print-area');
+      const driveBtn = document.getElementById('btn-drive-pdf');
+
+      if (data.pdfUrl) {
+        driveBtn.href = data.pdfUrl;
+        driveBtn.classList.remove('hidden');
+      } else {
+        driveBtn.classList.add('hidden');
+      }
+
+      const overallStatus =
+        data.alerts.some((a) => a.level === 'red') || data.checklist.failCount > 0
+          ? 'CON ALERTAS / FALLAS'
+          : data.alerts.length > 0
+          ? 'CON PRECAUCIÓN'
+          : 'OPERACIÓN NORMAL';
+
+      const statusBadgeColor =
+        overallStatus === 'OPERACIÓN NORMAL'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : overallStatus === 'CON PRECAUCIÓN'
+          ? 'bg-amber-100 text-amber-800 border-amber-300'
+          : 'bg-rose-100 text-rose-800 border-rose-300';
+
+      printArea.innerHTML = `
+        <!-- Header Oficial -->
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500">Planta de Tratamiento de Aguas Residuales (PTAR)</p>
+            <h2 class="text-xl font-extrabold text-slate-900 mt-0.5">BITÁCORA OPERATIVA DE INSPECCIÓN</h2>
+            <p class="text-xs text-slate-600 mt-1">Folio: <strong>${data.folio}</strong> • Generado vía Google Apps Script</p>
+          </div>
+          <div class="text-right">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold border ${statusBadgeColor}">${overallStatus}</span>
+            <p class="text-xs text-slate-600 mt-1.5">${data.timestamp}</p>
+          </div>
+        </div>
+
+        <!-- Datos Generales -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+          <div><span class="text-slate-500 block">Operador</span><strong class="text-slate-900">${escapeHtml(data.operator)}</strong></div>
+          <div><span class="text-slate-500 block">Turno</span><strong class="text-slate-900">${data.shift}</strong></div>
+          <div><span class="text-slate-500 block">Checklist (19 pts)</span><strong class="text-slate-900">${data.checklist.okCount} OK / ${data.checklist.failCount} Fallas</strong></div>
+          <div><span class="text-slate-500 block">Sin revisar</span><strong class="text-slate-900">${data.checklist.pendingCount} puntos</strong></div>
+        </div>
+
+        <!-- Tabla de Parámetros -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">1. Parámetros Medidos y Evaluación Visual</h3>
+          <table class="w-full text-xs border-collapse border border-slate-300">
+            <thead>
+              <tr class="bg-slate-100 text-left">
+                <th class="border border-slate-300 px-3 py-2 font-bold">Parámetro</th>
+                <th class="border border-slate-300 px-3 py-2 font-bold">Lectura</th>
+                <th class="border border-slate-300 px-3 py-2 font-bold">Rango Normal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="border border-slate-300 px-3 py-1.5">pH (Influente / ART)</td><td class="border border-slate-300 px-3 py-1.5 font-bold">${data.parameters.ph}</td><td class="border border-slate-300 px-3 py-1.5 text-slate-500">6.0 a 9.0</td></tr>
+              <tr><td class="border border-slate-300 px-3 py-1.5">Cloro Libre (Cisterna)</td><td class="border border-slate-300 px-3 py-1.5 font-bold">${data.parameters.cloro} ${data.parameters.cloro !== 'N/A' ? 'ppm' : ''}</td><td class="border border-slate-300 px-3 py-1.5 text-slate-500">≥ 1.0 ppm</td></tr>
+              <tr><td class="border border-slate-300 px-3 py-1.5">Volumen de Sólidos (Probeta)</td><td class="border border-slate-300 px-3 py-1.5 font-bold">${data.parameters.solidos}${data.parameters.solidos !== 'N/A' ? '%' : ''}</td><td class="border border-slate-300 px-3 py-1.5 text-slate-500">10% a 80%</td></tr>
+              <tr><td class="border border-slate-300 px-3 py-1.5">Turbidez / Color / Olor</td><td class="border border-slate-300 px-3 py-1.5 font-bold">${data.parameters.turbidez} / ${data.parameters.color} / ${data.parameters.olor}</td><td class="border border-slate-300 px-3 py-1.5 text-slate-500">Cristalina / Azul-Verde / Sin olor</td></tr>
+              <tr><td class="border border-slate-300 px-3 py-1.5">Escenario en Tanques</td><td colspan="2" class="border border-slate-300 px-3 py-1.5 font-bold">${data.parameters.escenario}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Alertas y Acciones Correctivas -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">2. Alertas y Acciones Correctivas</h3>
+          ${
+            data.alerts.length === 0
+              ? `<p class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 p-3 rounded-lg">No se dispararon alertas de parámetros durante esta inspección.</p>`
+              : `<div class="space-y-2">
+                  ${data.alerts
+                    .map(
+                      (a) => `<div class="p-3 rounded-lg border border-slate-300 text-xs">
+                        <div class="flex justify-between font-bold">
+                          <span>${a.param} (${a.value})</span>
+                          <span>${a.executed ? 'EJECUTADA' : 'PENDIENTE'}</span>
+                        </div>
+                        <p class="text-slate-700 mt-1">${a.action}</p>
+                      </div>`
+                    )
+                    .join('')}
+                </div>`
+          }
+        </div>
+
+        <!-- Fallas del Checklist -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">3. Fallas Reportadas en Checklist (19 Puntos)</h3>
+          ${
+            data.checklist.failedItems.length === 0
+              ? `<p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 p-3 rounded-lg">Sin fallas reportadas en el recorrido de inspección.</p>`
+              : `<ul class="space-y-1.5 text-xs">
+                  ${data.checklist.failedItems
+                    .map(
+                      (f) => `<li class="p-2.5 rounded-lg border border-rose-200 bg-rose-50/40">
+                        <strong>${f.zone} — ${f.label}:</strong> ${escapeHtml(f.note)} ${f.photoName ? `(Evidencia: ${escapeHtml(f.photoName)})` : ''}
+                      </li>`
+                    )
+                    .join('')}
+                </ul>`
+          }
+        </div>
+
+        <!-- Observaciones y Firma -->
+        <div class="pt-2 border-t border-slate-200">
+          <p class="text-xs"><strong>Observaciones generales:</strong> ${data.notes ? escapeHtml(data.notes) : 'Ninguna.'}</p>
+          <div class="mt-8 grid grid-cols-2 gap-8 text-center text-xs text-slate-500">
+            <div>
+              <div class="border-t border-slate-400 pt-1.5 font-semibold text-slate-800">${escapeHtml(data.operator)}</div>
+              <div>Firma del Operador</div>
+            </div>
+            <div>
+              <div class="border-t border-slate-400 pt-1.5 font-semibold text-slate-800">Supervisión / Mantenimiento</div>
+              <div>Vo. Bo. Responsable de Planta</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePdfModal() {
+      const modal = document.getElementById('pdf-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetFormAndClosePdf() {
+      // Reiniciar checklist
+      Object.keys(state.checklist).forEach((k) => {
+        state.checklist[k] = { status: null, note: '', photoName: '' };
+      });
+      // Reiniciar parámetros
+      document.getElementById('input-ph').value = '';
+      document.getElementById('input-cloro').value = '';
+      document.getElementById('input-solidos').value = '';
+      document.getElementById('select-escenario').value = 'normal';
+      document.getElementById('general-notes').value = '';
+      state.sensory = { turbidez: null, color: null, olor: null };
+      state.executedActions = {};
+
+      // Limpiar estilos de botones sensoriales
+      document.querySelectorAll('.sensory-btn').forEach((btn) => {
+        btn.classList.remove(
+          'border-emerald-500',
+          'bg-emerald-50',
+          'border-rose-500',
+          'bg-rose-50',
+          'border-amber-500',
+          'bg-amber-50',
+          'ring-2',
+          'ring-emerald-200',
+          'ring-rose-200',
+          'ring-amber-200'
+        );
+        btn.classList.add('border-slate-200', 'bg-slate-50');
+      });
+
+      renderChecklistZones();
+      evaluateAllParameters();
+      closePdfModal();
+      switchTab('checklist');
+      showToast('Formulario listo para una nueva inspección.', 'info');
+    }
+
+    /**
+     * =========================================================================
+     * 9. UTILIDADES (TOASTS Y ESCAPE HTML)
+     * =========================================================================
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors =
+        type === 'success'
+          ? 'bg-emerald-700 text-white'
+          : type === 'error'
+          ? 'bg-rose-700 text-white'
+          : 'bg-slate-900 text-white';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 animate-slide-up ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Iniciar aplicación al cargar el DOM
+    window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
 </html>
