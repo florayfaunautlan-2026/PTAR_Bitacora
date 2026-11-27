@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Bitácora Operativa PTAR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    .tab-active { color: #0f766e; border-top: 3px solid #0f766e; font-weight: 700; }
+    .tab-inactive { color: #64748b; border-top: 3px solid transparent; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 pb-24">
+
+  <!-- Header -->
+  <header class="bg-teal-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold leading-tight">Bitácora Operativa PTAR</h1>
+        <p class="text-xs text-teal-100" id="fechaActual"></p>
+      </div>
+      <span id="badgeAlertas" class="hidden bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full animate-pulse">
+        0 Alertas
+      </span>
+    </div>
+  </header>
+
+  <!-- Datos Generales -->
+  <section class="max-w-2xl mx-auto px-4 pt-4">
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Operador en turno</label>
+        <input type="text" id="operador" placeholder="Nombre del operador"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Turno</label>
+        <select id="turno"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+          <option value="Matutino">Matutino</option>
+          <option value="Vespertino">Vespertino</option>
+          <option value="Nocturno">Nocturno</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contenedor Principal -->
+  <main class="max-w-2xl mx-auto px-4 pt-4">
+
+    <!-- MÓDULO 1: CHECKLIST -->
+    <section id="mod-checklist" class="space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-sm font-bold text-slate-700">Progreso de 19 Revisiones Críticas</span>
+          <span id="progresoTexto" class="text-xs font-bold text-teal-700">0 / 19</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5">
+          <div id="progresoBarra" class="bg-teal-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="contenedorChecklist" class="space-y-4"></div>
+    </section>
+
+    <!-- MÓDULO 2: PARÁMETROS Y DIAGNÓSTICO -->
+    <section id="mod-parametros" class="hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-4">
+        <h2 class="font-bold text-teal-800 border-b pb-2">Medición de Parámetros</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- pH -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">pH (Normal: 6.0 - 9.0)</label>
+            <input type="number" step="0.1" id="ph" placeholder="Ej. 7.2" oninput="evaluarParametros()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <!-- Cloro Libre -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Cloro Libre (≥ 1.0 ppm)</label>
+            <input type="number" step="0.1" id="cloro" placeholder="Ej. 1.5" oninput="evaluarParametros()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500" />
+          </div>
+          <!-- Sólidos -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Sólidos Probeta (10% - 80%)</label>
+            <input type="number" step="1" id="solidos" placeholder="Ej. 45" oninput="evaluarParametros()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <!-- Turbidez -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Turbidez (Cisterna)</label>
+            <select id="turbidez" onchange="evaluarParametros()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="Cristalina">Cristalina (Normal)</option>
+              <option value="Turbia">Turbia (Alerta)</option>
+            </select>
+          </div>
+          <!-- Color -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Color (ART Cisterna)</label>
+            <select id="color" onchange="evaluarParametros()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="Azul/Verde">Azul o verde (Normal)</option>
+              <option value="Sin color">Sin color (Alerta)</option>
+            </select>
+          </div>
+          <!-- Olor -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Olor (ART Cisterna)</label>
+            <select id="olor" onchange="evaluarParametros()"
+              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="Sin olor">Sin olor (Normal)</option>
+              <option value="Mal olor">Mal olor (Alerta)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Escenarios combinados (Sección 13) -->
+        <div class="pt-2 border-t">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Escenario visual en tanques (Sección 13)</label>
+          <select id="escenario" onchange="evaluarParametros()"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="Normal">Normal (Burbujeo uniforme, color chocolate, clarificador claro)</option>
+            <option value="Grasa">Lodo claro + espuma amarilla + bolas de grasa</option>
+            <option value="EspumaBlanca">Espuma blanca abundante y ligera en aireación</option>
+            <option value="EspumaCafe">Espuma café oscura y espesa (lodo viejo)</option>
+            <option value="LodoFlotante">Lodo flotando en placas en el clarificador</option>
+            <option value="SinBurbujeo">Burbujeo débil o zonas muertas en tanque de aireación</option>
+            <option value="AguaNegra">Coloración gris/negra y olor fétido (anaerobiosis)</option>
+            <option value="ArrastreSolidos">Arrastre de sólidos finos hacia la salida del clarificador</option>
+            <option value="FaltaAire">Soplador caliente / baja presión de aire</option>
+            <option value="SobrecargaHidraulica">Nivel alto constante en cárcamo / flujo excesivo</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Panel de Alertas en Vivo -->
+      <div id="panelAlertas" class="space-y-3"></div>
+
+      <!-- Acciones Ejecutadas -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Acciones correctivas ejecutadas / Observaciones</label>
+        <textarea id="acciones" rows="3" placeholder="Describe qué ajustes, dosificaciones o limpiezas realizaste..."
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500"></textarea>
+      </div>
+
+      <!-- Botón Guardar -->
+      <button id="btnGuardar" onclick="guardarBitacora()"
+        class="w-full bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+        <span>Guardar Bitácora y Generar PDF</span>
+      </button>
+
+      <!-- Resultado de Guardado -->
+      <div id="resultadoGuardado" class="hidden bg-emerald-50 border border-emerald-300 rounded-xl p-4 text-sm text-emerald-900"></div>
+    </section>
+
+    <!-- MÓDULO 3: CÁPSULAS EDUCATIVAS -->
+    <section id="mod-capsulas" class="hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <input type="text" id="buscarCapsula" oninput="renderCapsulas()" placeholder="Buscar tema (ej. pH, EPP, cloro, retrolavado)..."
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500" />
+      </div>
+      <div id="listaCapsulas" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal Contextual "¿Por qué pasa esto?" -->
+  <div id="modalCapsula" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
+      <div class="flex justify-between items-start">
+        <h3 id="modalTitulo" class="font-bold text-teal-800 text-base"></h3>
+        <button onclick="cerrarModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+      <p id="modalTexto" class="text-sm text-slate-700 leading-relaxed"></p>
+      <div id="modalEPP" class="bg-amber-50 border-l-4 border-amber-500 p-3 text-xs text-amber-900 font-medium"></div>
+      <button onclick="cerrarModal()" class="w-full bg-teal-700 text-white py-2 rounded-lg text-sm font-semibold">Entendido</button>
+    </div>
+  </div>
+
+  <!-- Navegación Inferior -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-40">
+    <div class="max-w-2xl mx-auto grid grid-cols-3 text-center text-xs">
+      <button onclick="cambiarTab('checklist')" id="tab-checklist" class="py-3 tab-active">
+        1. Checklist (19)
+      </button>
+      <button onclick="cambiarTab('parametros')" id="tab-parametros" class="py-3 tab-inactive">
+        2. Parámetros
+      </button>
+      <button onclick="cambiarTab('capsulas')" id="tab-capsulas" class="py-3 tab-inactive">
+        3. Cápsulas / EPP
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================
+    // CONFIGURACIÓN: PEGA AQUÍ TU URL DE GOOGLE APPS SCRIPT
+    // =========================================================
+    const API_URL = 'PEGA_AQUI_TU_URL_DE_APPS_SCRIPT';
+    const API_TOKEN = 'PTAR-2026-CLAVE'; // Opcional si validas token en Code.gs
+
+    // Datos de las 19 Revisiones Críticas agrupadas por zona
+    const ZONAS_CHECKLIST = [
+      {
+        zona: '1. Cárcamo de Bombeo',
+        items: [
+          'Nivel de agua dentro de rango operativo',
+          'Rejilla / canastilla libre de sólidos y basura',
+          'Bombas sumergibles alternando sin ruido anormal',
+          'Flotadores y peras de nivel libres de grasa'
+        ]
+      },
+      {
+        zona: '2. Sopladores',
+        items: [
+          'Presión de aire en manómetro dentro de rango',
+          'Filtro de aire limpio y sin obstrucciones',
+          'Nivel de aceite y temperatura de operación normal',
+          'Bandas y poleas sin desgaste o rechinido'
+        ]
+      },
+      {
+        zona: '3. Tanques (Aireación, Clarificador, DAL)',
+        items: [
+          'Burbujeo uniforme en tanque de aireación',
+          'Coloración café chocolate y sin olores fétidos',
+          'Retorno de lodos operando correctamente',
+          'Vertedero del clarificador limpio y nivelado'
+        ]
+      },
+      {
+        zona: '4. Filtración y Cloración',
+        items: [
+          'Presión en filtros de arena y carbón activado normal',
+          'Sin fugas en tuberías, válvulas o conexiones',
+          'Tabletas de cloro presentes en tanque de contacto',
+          'Agua a la salida cristalina y sin olor'
+        ]
+      },
+      {
+        zona: '5. Sistema Hidroneumático y Tablero',
+        items: [
+          'Presión del tanque hidroneumático en rango',
+          'Tablero eléctrico cerrado, seco y sin alarmas activas',
+          'Área general limpia, ordenada y con EPP disponible'
+        ]
+      }
+    ];
+
+    const ESCENARIOS_INFO = {
+      Grasa: {
+        titulo: 'Exceso de grasa entrando a planta',
+        accion: 'Revisar y limpiar trampa de grasas/harinas inmediatamente. Retirar natas superficiales manualmente con red.',
+        epp: 'Usar guantes de nitrilo, lentes de seguridad y botas antiderrapantes.'
+      },
+      EspumaBlanca: {
+        titulo: 'Lodo joven / sobrecarga orgánica o detergentes',
+        accion: 'Reducir purga de lodos temporalmente para aumentar biomasa y verificar descargas de detergentes.',
+        epp: 'Evitar contacto directo con espuma; usar lentes y guantes.'
+      },
+      EspumaCafe: {
+        titulo: 'Lodo viejo / exceso de tiempo de retención',
+        accion: 'Incrementar purga hacia el Tanque Digestor Aeróbico de Lodos (DAL) y monitorear sólidos en probeta.',
+        epp: 'Guantes de protección química y cubrebocas.'
+      },
+      LodoFlotante: {
+        titulo: 'Desnitrificación en clarificador',
+        accion: 'Aumentar velocidad de retorno de lodos y verificar que no haya lodo acumulado en tolvas.',
+        epp: 'Precaución en pasillos húmedos; usar calzado antiderrapante.'
+      },
+      SinBurbujeo: {
+        titulo: 'Difusores tapados o falla en soplador',
+        accion: 'Revisar válvulas de aireación, presión del soplador y programar limpieza de difusores.',
+        epp: 'Protección auditiva en zona de sopladores.'
+      },
+      AguaNegra: {
+        titulo: 'Falta de oxígeno (Condición anaerobia)',
+        accion: 'Verificar operación inmediata de sopladores y asegurar suministro continuo de aire.',
+        epp: 'Ventilar el área; no ingresar a espacios confinados.'
+      },
+      ArrastreSolidos: {
+        titulo: 'Flujo hidráulico alto o falla en sedimentación',
+        accion: 'Regular bombeo desde cárcamo para estabilizar flujo en clarificador y revisar probeta.',
+        epp: 'Guantes y lentes de seguridad al tomar muestra.'
+      },
+      FaltaAire: {
+        titulo: 'Sobrecalentamiento o restricción en soplador',
+        accion: 'Apagar equipo afectado, cortar corriente en tablero, revisar filtro de aire y nivel de aceite.',
+        epp: 'IMPORTANTE: Cortar corriente eléctrica antes de abrir tableros o intervenir el equipo.'
+      },
+      SobrecargaHidraulica: {
+        titulo: 'Ingreso excesivo de agua (posible agua pluvial)',
+        accion: 'Verificar desvíos pluviales y monitorear nivel en cárcamo para evitar desbordamiento.',
+        epp: 'Botas impermeables y chaleco reflejante si es turno nocturno.'
+      }
+    };
+
+    const CAPSULAS = [
+      {
+        id: 'ph',
+        categoria: 'Químicos',
+        titulo: '¿Por qué es crítico controlar el pH (6.0 a 9.0)?',
+        texto: 'Las bacterias encargadas de limpiar el agua mueren si el pH baja de 6.0 (ácido) o sube de 9.0 (alcalino). El bicarbonato sube el pH suavemente; el ácido seco lo baja.',
+        epp: 'EPP obligatorio: Guantes de nitrilo, lentes cerrados y mascarilla al manipular ácido seco o bicarbonato.'
+      },
+      {
+        id: 'cloro',
+        categoria: 'Desinfección',
+        titulo: 'Cloro Libre en Cisterna (≥ 1.0 ppm)',
+        texto: 'Garantiza que el Agua Residual Tratada (ART) quede libre de patógenos antes de su reutilización. Mantener al menos 2 tabletas activas en el tanque de contacto.',
+        epp: 'Nunca mezclar tabletas de cloro con otros químicos. Manipular con guantes secos.'
+      },
+      {
+        id: 'solidos',
+        categoria: 'Operación',
+        titulo: 'Prueba de Sólidos en Probeta (10% a 80%)',
+        texto: 'Mide la concentración de biomasa activa tras 30 minutos de sedimentación. Si llega a 90% o más, el sistema está saturado y debe purgarse hacia el DAL.',
+        epp: 'Lavar manos después del muestreo y usar guantes de nitrilo.'
+      },
+      {
+        id: 'retrolavado',
+        categoria: 'Filtración',
+        titulo: 'Procedimiento de Retrolavado',
+        texto: 'Cuando el agua entra turbia o con mal olor, ejecutar 15 minutos de contralavado seguidos de 15 minutos de enjuague. Desviar el agua turbia para no contaminar la cisterna.',
+        epp: 'Verificar posición de válvulas antes de encender bombas para evitar sobrepresión.'
+      },
+      {
+        id: 'electrico',
+        categoria: 'Seguridad / EPP',
+        titulo: 'Regla de Oro en Tableros Eléctricos',
+        texto: 'Antes de abrir cualquier tablero o revisar sopladores/bombas, bajar el interruptor principal y verificar ausencia de tensión.',
+        epp: 'Manos y calzado completamente secos. Nunca intervenir tableros bajo lluvia.'
+      }
+    ];
+
+    const estadoChecklist = {};
+    let alertasActuales = [];
+
+    // Inicialización
+    document.addEventListener('DOMContentLoaded', () => {
+      const ahora = new Date();
+      document.getElementById('fechaActual').textContent = ahora.toLocaleDateString('es-MX', {
+        weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
+      });
+      renderChecklist();
+      renderCapsulas();
+      evaluarParametros();
+    });
+
+    function cambiarTab(tab) {
+      ['checklist', 'parametros', 'capsulas'].forEach(t => {
+        document.getElementById('mod-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.className = 'py-3 ' + (t === tab ? 'tab-active' : 'tab-inactive');
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Renderizar Checklist de 19 puntos
+    function renderChecklist() {
+      const cont = document.getElementById('contenedorChecklist');
+      let idxGlobal = 0;
+      cont.innerHTML = ZONAS_CHECKLIST.map(z => {
+        const filas = z.items.map(item => {
+          idxGlobal++;
+          const id = 'chk_' + idxGlobal;
+          return `
+            <div class="py-3 border-b last:border-b-0 border-slate-100">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm text-slate-700">${idxGlobal}. ${item}</span>
+                <div class="flex gap-1.5 shrink-0">
+                  <button type="button" onclick="marcarPunto('${id}', 'OK', this)"
+                    class="btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-600">OK</button>
+                  <button type="button" onclick="marcarPunto('${id}', 'Falla', this)"
+                    class="btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-600">Falla</button>
+                </div>
+              </div>
+              <input type="text" id="nota_${id}" placeholder="Describe la falla detectada..."
+                oninput="guardarNota('${id}', this.value)"
+                class="hidden mt-2 w-full rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs focus:outline-none" />
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+            <h3 class="font-bold text-teal-800 text-sm mb-2">${z.zona}</h3>
+            <div>${filas}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function marcarPunto(id, valor, btn) {
+      estadoChecklist[id] = { estado: valor, nota: estadoChecklist[id]?.nota || '' };
+      document.querySelectorAll('.btn-' + id).forEach(b => {
+        b.className = `btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-600`;
+      });
+
+      const notaInput = document.getElementById('nota_' + id);
+      if (valor === 'OK') {
+        btn.className = `btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-600 bg-emerald-600 text-white`;
+        notaInput.classList.add('hidden');
+      } else {
+        btn.className = `btn-${id} px-3 py-1.5 rounded-lg text-xs font-bold border border-red-600 bg-red-600 text-white`;
+        notaInput.classList.remove('hidden');
+      }
+      actualizarProgreso();
+    }
+
+    function guardarNota(id, texto) {
+      if (estadoChecklist[id]) estadoChecklist[id].nota = texto;
+    }
+
+    function actualizarProgreso() {
+      const total = Object.keys(estadoChecklist).length;
+      document.getElementById('progresoTexto').textContent = `${total} / 19`;
+      document.getElementById('progresoBarra').style.width = `${(total / 19) * 100}%`;
+    }
+
+    // Motor de Reglas en Vivo
+    function evaluarParametros() {
+      const ph = parseFloat(document.getElementById('ph').value);
+      const cloro = parseFloat(document.getElementById('cloro').value);
+      const solidos = parseFloat(document.getElementById('solidos').value);
+      const turbidez = document.getElementById('turbidez').value;
+      const color = document.getElementById('color').value;
+      const olor = document.getElementById('olor').value;
+      const escenario = document.getElementById('escenario').value;
+
+      const alertas = [];
+
+      if (!isNaN(ph) && ph < 6.0) {
+        alertas.push({
+          nivel: 'rojo',
+          titulo: 'pH Ácido (< 6.0)',
+          accion: 'Revisar trampas de grasas/harinas. Si persiste: diluir 5 kg de bicarbonato de sodio en 20 L de agua, verter al cárcamo y volver a medir en 3 horas.',
+          capsula: 'ph'
+        });
+      } else if (!isNaN(ph) && ph > 9.0) {
+        alertas.push({
+          nivel: 'rojo',
+          titulo: 'pH Alcalino (> 9.0)',
+          accion: 'Diluir 5 kg de ácido seco en 20 L de agua, verter al cárcamo y medir en 3 h. Si persiste al día siguiente: solicitar camión Vactor y análisis de laboratorio.',
+          capsula: 'ph'
+        });
+      }
+
+      if (!isNaN(cloro) && cloro < 1.0) {
+        alertas.push({
+          nivel: 'rojo',
+          titulo: 'Cloro Libre Bajo (< 1.0 ppm)',
+          accion: 'Verificar dosificación (2 tabletas en tanque de contacto), reponer o ajustar dosis y volver a medir en 1 hora.',
+          capsula: 'cloro'
+        });
+      }
+
+      if (!isNaN(solidos) && solidos >= 90) {
+        alertas.push({
+          nivel: 'rojo',
+          titulo: 'Exceso de Sólidos en Probeta (≥ 90%)',
+          accion: 'Abrir válvula hacia el Tanque Digestor Aeróbico de Lodos (DAL) y cerrar parcialmente el retorno al Tanque de Aireación 1 hasta normalizar.',
+          capsula: 'solidos'
+        });
+      }
+
+      if (turbidez === 'Turbia') {
+        alertas.push({
+          nivel: 'amarillo',
+          titulo: 'Agua Turbia en Cisterna',
+          accion: 'Limpiar trampas de grasas/harinas, verificar vida útil del medio filtrante, hacer retrolavado (15 min contralavado + 15 min enjuague) y desviar agua turbia.',
+          capsula: 'retrolavado'
+        });
+      }
+
+      if (color === 'Sin color') {
+        alertas.push({
+          nivel: 'amarillo',
+          titulo: 'ART Sin Colorante',
+          accion: 'Recircular/revolver el agua de la cisterna por bombeo y/o aplicar colorante azul/verde.'
+        });
+      }
+
+      if (olor === 'Mal olor') {
+        alertas.push({
+          nivel: 'rojo',
+          titulo: 'Mal Olor en Cisterna',
+          accion: 'Revisar vigencia del carbón activado, realizar retrolavado y desviar el agua con mal olor (en lluvias, desechar excedente estancado).',
+          capsula: 'retrolavado'
+        });
+      }
+
+      if (escenario !== 'Normal' && ESCENARIOS_INFO[escenario]) {
+        const info = ESCENARIOS_INFO[escenario];
+        alertas.push({
+          nivel: 'rojo',
+          titulo: 'Escenario Detectado: ' + info.titulo,
+          accion: info.accion + ' | EPP: ' + info.epp
+        });
+      }
+
+      alertasActuales = alertas.map(a => `${a.titulo}: ${a.accion}`);
+      renderAlertas(alertas);
+    }
+
+    function renderAlertas(alertas) {
+      const panel = document.getElementById('panelAlertas');
+      const badge = document.getElementById('badgeAlertas');
+
+      if (alertas.length === 0) {
+        badge.classList.add('hidden');
+        panel.innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800 font-medium">
+            Todos los parámetros evaluados se encuentran dentro de rango normal.
+          </div>`;
+        return;
+      }
+
+      badge.textContent = `${alertas.length} Alerta${alertas.length > 1 ? 's' : ''}`;
+      badge.classList.remove('hidden');
+
+      panel.innerHTML = alertas.map(a => {
+        const estilos = a.nivel === 'rojo'
+          ? 'bg-red-50 border-red-400 text-red-900'
+          : 'bg-amber-50 border-amber-400 text-amber-900';
+        const btnInfo = a.capsula
+          ? `<button type="button" onclick="abrirModal('${a.capsula}')" class="mt-2 inline-block text-xs font-bold underline">¿Por qué pasa esto? / Ver EPP</button>`
+          : '';
+        return `
+          <div class="border-l-4 rounded-xl p-4 shadow-sm ${estilos}">
+            <div class="font-bold text-sm">${a.titulo}</div>
+            <p class="text-xs mt-1 leading-relaxed">${a.accion}</p>
+            ${btnInfo}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Cápsulas Educativas
+    function renderCapsulas() {
+      const q = (document.getElementById('buscarCapsula').value || '').toLowerCase();
+      const filtradas = CAPSULAS.filter(c =>
+        c.titulo.toLowerCase().includes(q) ||
+        c.texto.toLowerCase().includes(q) ||
+        c.categoria.toLowerCase().includes(q)
+      );
+
+      document.getElementById('listaCapsulas').innerHTML = filtradas.map(c => `
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-2">
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wide bg-teal-50 text-teal-700 px-2 py-0.5 rounded">${c.categoria}</span>
+          <h3 class="font-bold text-sm text-slate-800">${c.titulo}</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">${c.texto}</p>
+          <div class="bg-amber-50 border-l-4 border-amber-500 p-2.5 text-xs text-amber-900 font-medium">${c.epp}</div>
+        </div>
+      `).join('');
+    }
+
+    function abrirModal(id) {
+      const cap = CAPSULAS.find(c => c.id === id);
+      if (!cap) return;
+      document.getElementById('modalTitulo').textContent = cap.titulo;
+      document.getElementById('modalTexto').textContent = cap.texto;
+      document.getElementById('modalEPP').textContent = cap.epp;
+      const modal = document.getElementById('modalCapsula');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function cerrarModal() {
+      const modal = document.getElementById('modalCapsula');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Envío real a Google Apps Script (sin errores CORS)
+    async function guardarBitacora() {
+      const btn = document.getElementById('btnGuardar');
+      const resBox = document.getElementById('resultadoGuardado');
+
+      const valoresChecklist = Object.values(estadoChecklist);
+      const totalOk = valoresChecklist.filter(v => v.estado === 'OK').length;
+      const totalFallas = valoresChecklist.filter(v => v.estado === 'Falla').length;
+
+      const payload = {
+        token: API_TOKEN,
+        operador: document.getElementById('operador').value.trim(),
+        turno: document.getElementById('turno').value,
+        totalOk,
+        totalFallas,
+        checklist: estadoChecklist,
+        ph: document.getElementById('ph').value,
+        cloro: document.getElementById('cloro').value,
+        solidos: document.getElementById('solidos').value,
+        turbidez: document.getElementById('turbidez').value,
+        color: document.getElementById('color').value,
+        olor: document.getElementById('olor').value,
+        escenario: document.getElementById('escenario').value,
+        alertas: alertasActuales,
+        acciones: document.getElementById('acciones').value.trim()
+      };
+
+      if (API_URL === 'https://script.google.com/macros/s/AKfycbygG3QziGsMNJKW6i023WPWCtLfnAxq2ClSK2SIL9s4JiEY53eFcYkKAKdGWALPloFu/exec') {
+        alert('Aún no has pegado tu URL de Google Apps Script en la variable API_URL.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Guardando en Google Sheets y generando PDF...';
+      resBox.classList.add('hidden');
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        if (data.ok) {
+          resBox.innerHTML = `
+            <p class="font-bold">Bitácora guardada correctamente (Folio: ${data.id})</p>
+            <a href="${data.pdfUrl}" target="_blank"
+              class="inline-block mt-2 bg-teal-700 text-white px-4 py-2 rounded-lg text-xs font-bold">
+              Abrir PDF en Google Drive
+            </a>
+          `;
+          resBox.classList.remove('hidden');
+        } else {
+          alert('Error del servidor: ' + (data.error || 'Desconocido'));
+        }
+      } catch (err) {
+        alert('Error de conexión con Google Apps Script: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar Bitácora y Generar PDF';
+      }
+    }
+  </script>
+</body>
+</html>
