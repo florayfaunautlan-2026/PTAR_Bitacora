@@ -48,25 +48,38 @@
     }
 
     /* Reglas de impresión para exportar la vista previa de Bitácora a PDF */
-    @media print {
-      body * {
-        visibility: hidden;
+@media print {
+      @page {
+        margin: 12mm;
       }
-      #pdf-print-area, #pdf-print-area * {
-        visibility: visible;
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      /* Ocultar todo menos el modal del reporte */
+      header, main, nav, #toast-container, #capsule-modal, #loading-modal, .no-print {
+        display: none !important;
+      }
+      #pdf-modal {
+        position: static !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #pdf-modal > div {
+        max-height: none !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
       }
       #pdf-print-area {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        padding: 0;
-        margin: 0;
-        box-shadow: none !important;
-        border: none !important;
-      }
-      .no-print {
-        display: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
       }
     }
   </style>
