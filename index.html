@@ -48,7 +48,7 @@
     }
 
     /* Reglas de impresión para exportar la vista previa de Bitácora a PDF */
-@media print {
+    @media print {
       @page {
         margin: 12mm;
       }
@@ -59,7 +59,6 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      /* Ocultar todo menos el modal del reporte */
       header, main, nav, #toast-container, #capsule-modal, #loading-modal, .no-print {
         display: none !important;
       }
@@ -510,7 +509,7 @@
           <span>Guardar Bitácora y Generar PDF</span>
         </button>
         <p class="text-[11px] text-center text-slate-500">
-          Registra la inspección en Google Sheets y guarda el archivo PDF automáticamente en Google Drive.
+          Registra la inspección en Google Sheets y guarda el archivo PDF y las fotos automáticamente en Google Drive.
         </p>
       </div>
     </section>
@@ -581,7 +580,7 @@
       <div class="w-12 h-12 mx-auto rounded-full border-4 border-sky-100 border-t-sky-600 animate-spin"></div>
       <div>
         <h3 class="text-base font-bold text-slate-900">Conectando con Google Workspace</h3>
-        <p id="loading-step-text" class="text-xs text-slate-500 mt-1">Guardando en Google Sheets y generando PDF...</p>
+        <p id="loading-step-text" class="text-xs text-slate-500 mt-1">Guardando en Google Sheets, subiendo fotos y generando PDF...</p>
       </div>
     </div>
   </div>
@@ -637,8 +636,6 @@
      * 1. CATÁLOGOS DE DATOS (CHECKLIST, ESCENARIOS Y CÁPSULAS)
      * =========================================================================
      */
-
-    // 19 Revisiones Críticas agrupadas en 5 zonas (Sección 11 del Manual)
     const CHECKLIST_ZONES = [
       {
         id: 'carcamo',
@@ -695,7 +692,6 @@
       },
     ];
 
-    // 9 Escenarios Combinados de Falla (Sección 13 del Manual)
     const COMBINED_SCENARIOS = [
       {
         id: 'normal',
@@ -785,7 +781,6 @@
       },
     ];
 
-    // Cápsulas Educativas, Seguridad y Glosario
     const EDUCATIONAL_CAPSULES = [
       {
         id: 'cap-epp',
@@ -873,20 +868,19 @@
       activeTab: 'checklist',
       capsuleCategory: 'Todas',
       openZones: { carcamo: true, sopladores: false, tanques: false, filtracion: false, hidroneumatico: false },
-      checklist: {}, // { itemId: { status: 'OK'|'Falla'|null, note: '', photoName: '' } }
+      checklist: {},
       sensory: {
         turbidez: null,
         color: null,
         olor: null,
       },
-      executedActions: {}, // { alertKey: boolean }
-      activeAlerts: [], // Evaluated dynamically
+      executedActions: {},
+      activeAlerts: [],
     };
 
-    // Inicializar estado de los 19 puntos del checklist
     CHECKLIST_ZONES.forEach((zone) => {
       zone.items.forEach((item) => {
-        state.checklist[item.id] = { status: null, note: '', photoName: '' };
+        state.checklist[item.id] = { status: null, note: '', photoName: '', photoData: '' };
       });
     });
 
@@ -926,12 +920,10 @@
     function switchTab(tabId) {
       state.activeTab = tabId;
 
-      // Mostrar sección activa
       document.querySelectorAll('.tab-section').forEach((sec) => {
         sec.classList.toggle('hidden', sec.id !== `tab-${tabId}`);
       });
 
-      // Actualizar botones Desktop
       document.querySelectorAll('.nav-btn-desktop').forEach((btn) => {
         const isActive = btn.dataset.tab === tabId;
         btn.classList.toggle('border-sky-400', isActive);
@@ -940,7 +932,6 @@
         btn.classList.toggle('text-slate-400', !isActive);
       });
 
-      // Actualizar botones Mobile
       document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
         const isActive = btn.dataset.tab === tabId;
         btn.classList.toggle('text-sky-600', isActive);
@@ -1031,7 +1022,6 @@
               }
             </div>
 
-            <!-- Touch-friendly OK / Con falla toggles -->
             <div class="grid grid-cols-2 gap-2 sm:w-52 shrink-0">
               <button
                 type="button"
@@ -1065,7 +1055,6 @@
             </div>
           </div>
 
-          <!-- Conditional failure details & simulated photo upload -->
           ${
             isFail
               ? `<div class="mt-3 pt-3 border-t border-rose-200/80 space-y-2.5 animate-fade-in">
@@ -1108,6 +1097,7 @@
       if (status === 'OK') {
         state.checklist[itemId].note = '';
         state.checklist[itemId].photoName = '';
+        state.checklist[itemId].photoData = '';
       }
       renderChecklistZones();
       updateGlobalStatusBadge();
@@ -1119,16 +1109,45 @@
 
     function handlePhotoAttach(itemId, inputEl) {
       const file = inputEl.files && inputEl.files[0];
-      if (file) {
-        state.checklist[itemId].photoName = file.name;
-        renderChecklistZones();
-        showToast(`Foto adjuntada: ${file.name}`, 'success');
-      }
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const MAX_SIZE = 1000;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height && width > MAX_SIZE) {
+            height *= MAX_SIZE / width;
+            width = MAX_SIZE;
+          } else if (height > MAX_SIZE) {
+            width *= MAX_SIZE / height;
+            height = MAX_SIZE;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+          state.checklist[itemId].photoName = file.name;
+          state.checklist[itemId].photoData = dataUrl.split(',')[1];
+
+          renderChecklistZones();
+          showToast(`Foto lista para subir: ${file.name}`, 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     function updateChecklistStats() {
       const values = Object.values(state.checklist);
-      const total = values.length; // 19
+      const total = values.length;
       const okCount = values.filter((v) => v.status === 'OK').length;
       const failCount = values.filter((v) => v.status === 'Falla').length;
       const doneCount = okCount + failCount;
@@ -1159,7 +1178,6 @@
     function setSensory(field, value) {
       state.sensory[field] = value;
 
-      // Actualizar estilos visuales de los botones
       const options =
         field === 'turbidez'
           ? ['Cristalina', 'Turbia']
@@ -1207,7 +1225,7 @@
     function evaluateAllParameters() {
       const alerts = [];
 
-      // --- 1. pH ---
+      // 1. pH
       const phRaw = document.getElementById('input-ph').value;
       if (phRaw === '') {
         setCardState('ph', 'neutral', null);
@@ -1249,7 +1267,7 @@
         }
       }
 
-      // --- 2. Cloro Libre ---
+      // 2. Cloro Libre
       const cloroRaw = document.getElementById('input-cloro').value;
       if (cloroRaw === '') {
         setCardState('cloro', 'neutral', null);
@@ -1277,7 +1295,7 @@
         }
       }
 
-      // --- 3. Volumen de Sólidos (Probeta) ---
+      // 3. Volumen de Sólidos
       const solidosRaw = document.getElementById('input-solidos').value;
       if (solidosRaw === '') {
         setCardState('solidos', 'neutral', null);
@@ -1318,7 +1336,7 @@
         }
       }
 
-      // --- 4. Turbidez ---
+      // 4. Turbidez
       if (!state.sensory.turbidez) {
         setCardState('turbidez', 'neutral', null);
       } else if (state.sensory.turbidez === 'Cristalina') {
@@ -1342,7 +1360,7 @@
         setCardState('turbidez', 'red', alertObj);
       }
 
-      // --- 5. Color ---
+      // 5. Color
       if (!state.sensory.color) {
         setCardState('color', 'neutral', null);
       } else if (state.sensory.color === 'Azul o verde') {
@@ -1365,7 +1383,7 @@
         setCardState('color', 'yellow', alertObj);
       }
 
-      // --- 6. Olor ---
+      // 6. Olor
       if (!state.sensory.olor) {
         setCardState('olor', 'neutral', null);
       } else if (state.sensory.olor === 'Sin olor') {
@@ -1389,7 +1407,7 @@
         setCardState('olor', 'red', alertObj);
       }
 
-      // --- 7. Fallas Combinadas (9 Escenarios) ---
+      // 7. Fallas Combinadas
       const scenarioId = document.getElementById('select-escenario').value;
       const scenario = COMBINED_SCENARIOS.find((s) => s.id === scenarioId);
       if (!scenario || scenario.id === 'normal') {
@@ -1748,7 +1766,6 @@
       const container = document.getElementById('summary-dynamic-content');
 
       container.innerHTML = `
-        <!-- KPIs Grid -->
         <div class="grid grid-cols-3 gap-2.5">
           <div class="bg-white rounded-2xl border border-slate-200 p-3.5 text-center">
             <div class="text-xl font-extrabold text-emerald-600">${data.checklist.okCount}</div>
@@ -1764,7 +1781,6 @@
           </div>
         </div>
 
-        <!-- Parameters Snapshot -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-2.5">
           <h3 class="text-sm font-bold text-slate-900">Parámetros Registrados</h3>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
@@ -1777,7 +1793,6 @@
           </div>
         </div>
 
-        <!-- Alerts & Failed Items -->
         ${
           data.alerts.length > 0 || data.checklist.failedItems.length > 0
             ? `<div class="bg-white rounded-2xl shadow-sm border border-rose-200 p-4 space-y-3">
@@ -1826,20 +1841,36 @@
         return;
       }
 
-      if (API_URL === 'PEGA_AQUI_TU_URL') {
-        showToast('Falta pegar tu URL /exec de Apps Script en API_URL.', 'error');
-        return;
-      }
-
       const payload = collectInspectionData();
       const loadingModal = document.getElementById('loading-modal');
       const stepText = document.getElementById('loading-step-text');
 
       loadingModal.classList.remove('hidden');
       loadingModal.classList.add('flex');
-      stepText.textContent = 'Guardando en Google Sheets y generando PDF en Drive...';
+      stepText.textContent = 'Guardando en Google Sheets, subiendo fotos y generando PDF...';
 
-      // Estructura exacta compatible con Code.gs
+      // Separar fotos en Base64 para no saturar la celda de Sheets
+      const fotosParaSubir = [];
+      const checklistLimpio = {};
+
+      CHECKLIST_ZONES.forEach((zone) => {
+        zone.items.forEach((item) => {
+          const entry = state.checklist[item.id];
+          checklistLimpio[item.id] = {
+            status: entry.status,
+            note: entry.note,
+            photoName: entry.photoName,
+          };
+          if (entry.status === 'Falla' && entry.photoData) {
+            fotosParaSubir.push({
+              itemId: item.id,
+              label: item.label,
+              base64: entry.photoData,
+            });
+          }
+        });
+      });
+
       const alertasTexto = payload.alerts.map(
         (a) => `${a.param} (${a.value}) [${a.executed ? 'Ejecutada' : 'Pendiente'}]: ${a.action}`
       );
@@ -1857,7 +1888,8 @@
         turno: payload.shift,
         totalOk: payload.checklist.okCount,
         totalFallas: payload.checklist.failCount,
-        checklist: state.checklist,
+        checklist: checklistLimpio,
+        fotos: fotosParaSubir,
         ph: payload.parameters.ph,
         cloro: payload.parameters.cloro,
         solidos: payload.parameters.solidos,
@@ -1922,7 +1954,6 @@
           : 'bg-rose-100 text-rose-800 border-rose-300';
 
       printArea.innerHTML = `
-        <!-- Header Oficial -->
         <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
           <div>
             <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500">Planta de Tratamiento de Aguas Residuales (PTAR)</p>
@@ -1935,7 +1966,6 @@
           </div>
         </div>
 
-        <!-- Datos Generales -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
           <div><span class="text-slate-500 block">Operador</span><strong class="text-slate-900">${escapeHtml(data.operator)}</strong></div>
           <div><span class="text-slate-500 block">Turno</span><strong class="text-slate-900">${data.shift}</strong></div>
@@ -1943,7 +1973,6 @@
           <div><span class="text-slate-500 block">Sin revisar</span><strong class="text-slate-900">${data.checklist.pendingCount} puntos</strong></div>
         </div>
 
-        <!-- Tabla de Parámetros -->
         <div>
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">1. Parámetros Medidos y Evaluación Visual</h3>
           <table class="w-full text-xs border-collapse border border-slate-300">
@@ -1964,7 +1993,6 @@
           </table>
         </div>
 
-        <!-- Alertas y Acciones Correctivas -->
         <div>
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">2. Alertas y Acciones Correctivas</h3>
           ${
@@ -1986,7 +2014,6 @@
           }
         </div>
 
-        <!-- Fallas del Checklist -->
         <div>
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">3. Fallas Reportadas en Checklist (19 Puntos)</h3>
           ${
@@ -2004,7 +2031,6 @@
           }
         </div>
 
-        <!-- Observaciones y Firma -->
         <div class="pt-2 border-t border-slate-200">
           <p class="text-xs"><strong>Observaciones generales:</strong> ${data.notes ? escapeHtml(data.notes) : 'Ninguna.'}</p>
           <div class="mt-8 grid grid-cols-2 gap-8 text-center text-xs text-slate-500">
@@ -2032,11 +2058,9 @@
     }
 
     function resetFormAndClosePdf() {
-      // Reiniciar checklist
       Object.keys(state.checklist).forEach((k) => {
-        state.checklist[k] = { status: null, note: '', photoName: '' };
+        state.checklist[k] = { status: null, note: '', photoName: '', photoData: '' };
       });
-      // Reiniciar parámetros
       document.getElementById('input-ph').value = '';
       document.getElementById('input-cloro').value = '';
       document.getElementById('input-solidos').value = '';
@@ -2045,7 +2069,6 @@
       state.sensory = { turbidez: null, color: null, olor: null };
       state.executedActions = {};
 
-      // Limpiar estilos de botones sensoriales
       document.querySelectorAll('.sensory-btn').forEach((btn) => {
         btn.classList.remove(
           'border-emerald-500',
@@ -2054,6 +2077,8 @@
           'bg-rose-50',
           'border-amber-500',
           'bg-amber-50',
+          'border-slate-200',
+          'bg-slate-50',
           'ring-2',
           'ring-emerald-200',
           'ring-rose-200',
@@ -2104,7 +2129,6 @@
         .replace(/'/g, '&#039;');
     }
 
-    // Iniciar aplicación al cargar el DOM
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
